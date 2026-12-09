@@ -21,7 +21,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 ## Phase 1: Dashboard (build first)
 
-- [ ] **D-01 Scaffold the dashboard.** Next.js (App Router, TypeScript strict, Tailwind) in `web/`, Inter font, brand colours from `CLAUDE.md`. A landing route `/` that links to `/login`. Vitest set up with one passing test.
+- [x] **D-01 Scaffold the dashboard.** Next.js (App Router, TypeScript strict, Tailwind) in `web/`, Inter font, brand colours from `CLAUDE.md`. A landing route `/` that links to `/login`. Vitest set up with one passing test.
   - Accept: `npm run dev` serves the app; `npm test` passes; `npm run build` succeeds; deploy steps for Vercel written in `web/README.md`.
 
 - [ ] **D-02 Database schema.** Supabase migration in `supabase/migrations/001_init.sql` creating the tables in `docs/ARCHITECTURE.md` section 4, with row-level security so a signed-in vendor can only read and write their own rows. Enable `pg_trgm`. Add `supabase/seed.sql` with one demo vendor, 3 categories, 8 products.
