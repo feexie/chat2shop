@@ -1,0 +1,143 @@
+# Chat2Shop MVP: architecture
+
+## 1. Overview
+
+```
+Buyer (WhatsApp / Instagram / Messenger)
+        │
+        ▼
+Meta messaging APIs (one Meta app, webhooks)
+        │
+        ▼
+api/  FastAPI service (Render free tier)
+  ├─ channel adapters: normalise in, send out
+  ├─ speech to text (Whisper via Groq)
+  ├─ agent (Meta Llama via Groq, tool calls only)
+  ├─ reply composer: inserts prices from the database
+  ├─ payment adapter (OPay first) + webhook
+  └─ vendor alerts (WhatsApp)
+        │
+        ▼
+Supabase (Postgres + Auth + Storage), free tier
+        ▲
+        │
+web/  Next.js vendor dashboard (Vercel free tier)
+```
+
+- `web/` talks to Supabase directly (Auth, database with row-level security, Storage for photos). It calls `api/` only for AI actions (photo onboarding) and channel connection steps.
+- `api/` uses the Supabase service role key, so it must always filter by `vendor_id` itself.
+- The static prototype at the repo root stays as it is (GitHub Pages).
+
+## 2. Stack
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Dashboard | Next.js (App Router, TypeScript, Tailwind CSS) | Fast to build, free hosting on Vercel |
+| Database, auth, files | Supabase | Postgres + Auth + Storage on one free tier |
+| Backend | Python 3.12, FastAPI, httpx, pydantic | Yusuf works in Python; good for webhooks and AI |
+| LLM | A current Meta Llama model on Groq that supports tool calling | Fast and has a free developer tier; check Groq's model list when building |
+| Speech to text | Whisper on Groq | Same provider, free tier |
+| Product matching | Postgres full-text + `pg_trgm` fuzzy search | No vector database needed at pilot size |
+| Payments | OPay merchant API (Cashier / bank transfer) | Dynamic account per order with webhook |
+| Hosting | Vercel (web), Render (api) | Free tiers |
+| Tests | Vitest (web), pytest (api) | Standard |
+
+## 3. Repository layout
+
+```
+chat2shop/
+  CLAUDE.md
+  PROGRESS.md
+  README.md
+  .env.example
+  index.html, dashboard.html, chat.html, vendor.html   # static prototype, do not modify
+  docs/
+    PRD.md  ARCHITECTURE.md  AGENT_SPEC.md  ROADMAP.md
+  supabase/
+    migrations/        # numbered SQL files, applied in order
+    seed.sql           # demo vendor and products for local testing
+  web/                 # Next.js dashboard
+    app/  components/  lib/  tests/
+  api/                 # FastAPI service
+    app/
+      main.py
+      config.py
+      db.py
+      channels/        # whatsapp.py, instagram.py, messenger.py, base.py
+      agent/           # llm.py, tools.py, composer.py, prompts.py, guard.py
+      payments/        # base.py, opay.py
+      alerts.py
+      speech.py
+    tests/
+    requirements.txt
+```
+
+## 4. Data model (Supabase Postgres)
+
+All tables have `id uuid primary key default gen_random_uuid()` and `created_at timestamptz default now()`. Every vendor-owned table has `vendor_id` and a row-level security policy that limits access to the signed-in vendor.
+
+| Table | Key columns |
+| --- | --- |
+| `vendors` | `auth_user_id`, `business_name`, `city`, `whatsapp_phone`, `reply_mode` (`draft` or `auto`), `business_hours` jsonb, `delivery_note`, `low_stock_threshold` int default 2, `consent_at` |
+| `channel_accounts` | `vendor_id`, `channel` (`whatsapp`, `instagram`, `messenger`), `external_id` (phone number id, IG account id, page id), `status` |
+| `gateway_accounts` | `vendor_id`, `gateway` (`opay`), `merchant_id`, `status`; secrets stored in Supabase Vault or encrypted, never in plain columns |
+| `categories` | `vendor_id`, `name` |
+| `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` int, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path`, `search` tsvector |
+| `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one active promo per category |
+| `buyers` | `vendor_id`, `channel`, `channel_user_id`, `display_name` |
+| `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
+| `messages` | `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`), `body`, `transcript`, `status` (`draft`, `sent`, `rejected`, `failed`), `channel_message_id` |
+| `orders` | `vendor_id`, `buyer_id`, `conversation_id`, `product_id`, `size`, `colour`, `qty`, `unit_price_kobo`, `discount_pct`, `amount_kobo`, `status` (`held`, `awaiting_payment`, `paid`, `cancelled`, `expired`), `hold_expires_at`, `gateway`, `gateway_reference`, `pay_account_number`, `pay_bank_name`, `paid_at` |
+| `payment_events` | `order_id`, `gateway`, `event_id` (unique, for idempotency), `payload` jsonb, `signature_ok` bool, `status_check` text, `received_at` |
+| `alerts` | `vendor_id`, `kind` (`paid`, `unconfirmed_claim`, `low_stock`, `draft_waiting`), `order_id`, `sent_at` |
+| `usage_counters` | `vendor_id`, `month`, `channel`, `messages_out` int |
+
+Order states: `held → awaiting_payment → paid`, or `held/awaiting_payment → expired/cancelled`. Only the payment webhook handler can set `paid`.
+
+## 5. Shared money logic
+
+One function per side, with tests:
+
+- `web/lib/money.ts` and `api/app/money.py`: `format_naira(kobo) -> "₦24,000"`, `deal_price_kobo(price_kobo, discount_pct)` (round to the nearest ₦50, rounding documented in a comment). Both must give identical results for the same inputs; a test fixture file `docs/money_cases.json` holds shared cases.
+
+## 6. API endpoints (`api/`)
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /health` | Health check |
+| `GET /webhooks/meta` | Meta webhook verification (`hub.challenge`) |
+| `POST /webhooks/meta` | Incoming WhatsApp, Instagram and Messenger events; verify `X-Hub-Signature-256` |
+| `POST /webhooks/opay` | Payment notifications; verify, re-query, match, mark paid |
+| `POST /vendor/products/suggest` | Photo onboarding: returns suggested name, category, description, questions (auth: Supabase JWT) |
+| `POST /vendor/drafts/{message_id}/approve` | Approve and send a draft reply (auth: Supabase JWT) |
+| `POST /jobs/expire-holds` | Called on a schedule to expire unpaid holds (protected by a shared secret) |
+
+## 7. Environment variables
+
+See `.env.example`. Never commit `.env`.
+
+## 8. Key flows
+
+**Buyer message → reply**
+1. `POST /webhooks/meta` → verify signature → normalise to `{vendor, channel, buyer, kind, text|media}` → store message.
+2. If audio: transcribe, store transcript.
+3. If the conversation is paused (hand-off), stop.
+4. Agent runs with tools (see `AGENT_SPEC.md`); output is a reply plan with text and price slots.
+5. Composer fills slots from the database; guard checks for any amount not from the database.
+6. Draft mode: store as draft and alert the vendor. Auto mode: send, store as sent, increment usage counter.
+
+**Order → payment**
+1. Agent calls `hold_item` → order `held`, stock reserved, `hold_expires_at = now + 30 min`.
+2. Agent calls `create_payment` → gateway adapter creates a dynamic account → order `awaiting_payment` → composer sends the account details.
+3. Gateway webhook → verify → re-query status → match amount and reference → order `paid`, stock decremented → confirm to buyer → alert vendor.
+4. Expiry job releases holds that are still unpaid.
+
+## 9. Reference docs (check before building each integration)
+
+- WhatsApp Cloud API: https://developers.facebook.com/docs/whatsapp/cloud-api
+- WhatsApp pricing: https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing
+- Instagram Messaging API: https://developers.facebook.com/docs/instagram-platform
+- Messenger Platform: https://developers.facebook.com/docs/messenger-platform
+- OPay merchant docs: https://documentation.opayweb.com
+- Groq docs: https://console.groq.com/docs
+- Supabase docs: https://supabase.com/docs

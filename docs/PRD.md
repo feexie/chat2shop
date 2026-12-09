@@ -1,0 +1,106 @@
+# Chat2Shop MVP: product requirements
+
+Status: MVP for a 10-vendor pilot. Last updated: 9 December 2026.
+
+## 1. Problem
+
+Nigerian vendors sell in chats on WhatsApp, Instagram and Facebook. Three things go wrong every day:
+
+1. They answer the same questions ("How much?", "E still dey?") for hours.
+2. Buyers send fake transfer alerts or doctored receipts, and goods leave before money arrives.
+3. Prices, sizes, colours and stock live in the vendor's head or a notebook, so nobody else can sell for them.
+
+## 2. What the MVP must prove
+
+A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook, and will pay for it, because it closes real sales and blocks fake payment alerts.
+
+## 3. Users
+
+- **Vendor**: small business owner selling online (clothing, beauty, food, gadgets). Uses a phone more than a laptop. Uses the dashboard and gets alerts on WhatsApp.
+- **Buyer**: messages the vendor on WhatsApp, Instagram or Facebook, in English or Pidgin, by text or voice note.
+
+## 4. The core journey (must work end to end)
+
+1. The vendor adds products from photos in the dashboard.
+2. A buyer messages the vendor on WhatsApp, Instagram or Facebook.
+3. The agent answers from the catalogue, shows the product, applies any active deal, and holds the item.
+4. The agent sends a one-time payment account for that order, created from the vendor's own gateway account (OPay first).
+5. The gateway confirms the payment; the agent confirms the order to the buyer.
+6. The vendor gets one WhatsApp message: paid, verified, ready to ship.
+
+## 5. Functional requirements
+
+### 5.1 Vendor dashboard (Phase 1, built first)
+
+- Sign in with email magic link.
+- Onboarding: business name, WhatsApp number, city, categories.
+- Categories: create, rename, delete (only if empty).
+- Products: create from a photo; fields: name, category, description, price, sizes, colours, stock, status (active, hidden, sold out). Edit price and stock quickly from the list.
+- Catalogue view: grid with photo, name, price, stock; search and filter by category.
+- Promo: one active discount per category, as a percentage, with start and end date and time. The deal price is computed by one shared function and shown next to the normal price.
+- Orders list: buyer, item, size, amount, channel, status (held, awaiting payment, paid, cancelled, expired), with filters.
+- Conversations inbox (read-only in Phase 1, live in Phase 2).
+- Settings: reply mode (draft or auto), business hours, delivery note text, channel connections, payment gateway connection.
+- Works well on a phone screen.
+
+### 5.2 Agent and channels (Phase 2)
+
+- Receive and send messages on WhatsApp (Cloud API), Instagram (Messaging API) and Facebook Messenger, through one Meta app.
+- Voice notes: download, transcribe, then answer the transcript.
+- Answer product questions using only catalogue data: availability, price, deal price, sizes, colours, description.
+- Show a product card (image plus name and price) where the channel supports it.
+- Hold an item for 30 minutes when the buyer commits.
+- Draft mode: replies go to the vendor for one-tap approval before sending. Auto mode: replies send directly.
+- Hand-off: if the vendor replies manually in a conversation, the agent pauses that conversation for 30 minutes.
+- AI-assisted product onboarding: from a product photo, the AI suggests a name, category and description, and asks up to 3 questions (sizes, price, colours). The vendor confirms before saving.
+
+### 5.3 Payments (Phase 3)
+
+- A gateway adapter with one implementation first: OPay merchant API (bank transfer to a dynamic account per order).
+- Create a payment account per held order, valid 30 minutes, and send its details to the buyer.
+- Mark an order paid only after: verified webhook signature, a status re-query to the gateway, and a matching amount and reference. Handle duplicate webhooks safely.
+- On paid: decrement stock, confirm to the buyer, alert the vendor on WhatsApp ("Paid and verified").
+- If a buyer sends a receipt image or says they paid while the order is unpaid: reply that payment is not confirmed yet, and alert the vendor ("unconfirmed payment claim").
+- Expire unpaid holds after 30 minutes and release stock.
+
+### 5.4 Vendor alerts (Phases 2 and 3)
+
+- Paid and verified order.
+- Unconfirmed payment claim (possible fake alert).
+- Low stock (at or below a threshold the vendor sets; default 2).
+- Draft replies waiting for approval (draft mode).
+
+## 6. Non-functional requirements
+
+- Reply time: median under 1 minute from buyer message to agent reply.
+- Correctness: zero replies with a price, stock or size not in the database.
+- Security: webhook signatures verified on every channel and gateway; secrets only in environment variables; Supabase row-level security so each vendor sees only their own data.
+- Privacy: comply with the Nigeria Data Protection Act 2023; consent captured at vendor onboarding; minimal personal data stored.
+- Cost: free tiers for the pilot. Log WhatsApp message counts per vendor (service messages are free only up to 1,000 per business number per month since 1 October 2026).
+- Reliability: idempotent webhook handling; every failure logged with enough context to debug.
+
+## 7. Out of scope for the MVP
+
+- Delivery booking and rider tracking.
+- More than one payment gateway (Moniepoint and Paystack come after the pilot).
+- Campaigns by voice note, auto-posting, engagement insights.
+- Replying to post comments.
+- Hausa and Yoruba replies.
+- Team accounts for vendors.
+- Anything that holds or moves vendor money.
+
+## 8. Pilot success metrics (after 4 weeks)
+
+| Metric | Target |
+| --- | --- |
+| Vendors still active in week 4 | 6 of 10 or more |
+| Orders closed through the agent | 100 or more in total |
+| Buyer questions answered without the vendor | 70% or more |
+| Replies with a wrong price, size or stock | 0 |
+| Median reply time | Under 1 minute |
+| Vendors who would pay ₦5,000 a month or more | 4 of 10 or more |
+
+## 9. Open questions (Yusuf to decide)
+
+- Final monthly price to test in the pilot.
+- Whether to start the pilot on WhatsApp only if Meta's app review for Instagram and Messenger is late.

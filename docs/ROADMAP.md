@@ -1,0 +1,135 @@
+# Chat2Shop MVP roadmap: build tasks
+
+Work top to bottom. One task per session. Tick a task only when every acceptance criterion passes. Each phase ends with a gate: do not start the next phase until Yusuf confirms the gate.
+
+Target dates (part-time, holiday break 22 Dec to 3 Jan):
+
+| Phase | Dates | Gate |
+| --- | --- | --- |
+| 1 Dashboard | 4 to 24 Jan 2027 | A vendor adds 10 products and sets a deal |
+| 2 Agent and channels | 25 Jan to 21 Feb 2027 | Works end to end on WhatsApp, Instagram and Messenger (own test accounts) |
+| 3 Payments | 22 Feb to 7 Mar 2027 | 20 test orders paid and matched; fake claims flagged |
+| 4 Pilot readiness | by 7 Mar 2027 | Onboarding kit, metrics and monitoring ready |
+| Pilot | 8 Mar to 4 Apr 2027 | 6 of 10 vendors active; 4 would pay |
+
+---
+
+## Phase 0: Setup
+
+- [ ] **S-01 Repo setup.** Add `.gitignore` entries for Node, Python, `.env`. Create empty `web/`, `api/`, `supabase/migrations/` folders with README stubs. Update the root `README.md` with the folder layout and how to run each part.
+  - Accept: `git status` clean after commit; README explains `web/` and `api/`; prototype files untouched.
+
+## Phase 1: Dashboard (build first)
+
+- [ ] **D-01 Scaffold the dashboard.** Next.js (App Router, TypeScript strict, Tailwind) in `web/`, Inter font, brand colours from `CLAUDE.md`. A landing route `/` that links to `/login`. Vitest set up with one passing test.
+  - Accept: `npm run dev` serves the app; `npm test` passes; `npm run build` succeeds; deploy steps for Vercel written in `web/README.md`.
+
+- [ ] **D-02 Database schema.** Supabase migration in `supabase/migrations/001_init.sql` creating the tables in `docs/ARCHITECTURE.md` section 4, with row-level security so a signed-in vendor can only read and write their own rows. Enable `pg_trgm`. Add `supabase/seed.sql` with one demo vendor, 3 categories, 8 products.
+  - Accept: migration applies cleanly on a fresh Supabase project; an RLS test shows vendor A cannot read vendor B's products; setup steps written in `supabase/README.md`.
+
+- [ ] **D-03 Money helpers.** `web/lib/money.ts` with `formatNaira(kobo)` and `dealPriceKobo(priceKobo, discountPct)`; shared cases in `docs/money_cases.json`.
+  - Accept: unit tests cover zero, rounding, 1% and 90% discounts, large amounts; all money in the UI uses these helpers.
+
+- [ ] **D-04 Sign-in and onboarding.** Supabase email magic link. First sign-in creates a `vendors` row via an onboarding form: business name, WhatsApp number (Nigerian format, validated), city, consent checkbox (NDPA notice text).
+  - Accept: new user can sign in, finish onboarding, sign out and back in; consent time stored; protected routes redirect to `/login`.
+
+- [ ] **D-05 Categories.** Create, rename, delete (blocked if it has products).
+  - Accept: CRUD works on a phone-width screen; empty-state message; RLS respected.
+
+- [ ] **D-06 Add product from photo.** Upload a photo to Supabase Storage (resize to max 1600 px on the client), then a form: name, category, description, price (₦, stored as kobo), sizes, colours, stock, status.
+  - Accept: product saved with photo; validation errors are clear; price stored as integer kobo; works from a phone camera.
+
+- [ ] **D-07 Catalogue.** Grid of products with photo, name, price, deal price (if a promo is active), stock; search by name; filter by category and status; quick edit of price and stock from the grid.
+  - Accept: 50 products load fast; quick edit saves; sold-out shown when stock is 0.
+
+- [ ] **D-08 Promo.** Set one discount per category with start and end time; show active and scheduled promos; deal price shown in the catalogue.
+  - Accept: cannot create two overlapping promos for one category; deal price matches `dealPriceKobo`; expired promos stop showing.
+
+- [ ] **D-09 Orders list.** Table of orders with status badges and filters (status, date, channel), using seed data until Phase 3.
+  - Accept: matches the prototype's look; empty state; phone-width layout scrolls cleanly.
+
+- [ ] **D-10 Settings.** Reply mode (draft or auto, default draft), business hours, delivery note, low-stock threshold, and placeholders for channel and payment connections (status only).
+  - Accept: settings saved and reloaded; draft is the default for new vendors.
+
+- [ ] **D-11 Deploy.** Deploy `web/` to Vercel (free), connected to Supabase. Add the production URL to `README.md`.
+  - Accept: Yusuf can sign in on his phone at the live URL and add a product.
+
+**Gate 1:** Yusuf adds 10 real products and sets a Friday deal on the live dashboard.
+
+## Phase 2: Agent and channels
+
+- [ ] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Dockerless deploy steps for Render (free).
+  - Accept: `pytest` passes; `/health` returns ok locally and on Render.
+
+- [ ] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
+  - Accept: Meta's webhook verification succeeds; requests with a bad signature get 401; tests for both.
+
+- [ ] **A-03 Normalise and store messages.** Parse WhatsApp, Instagram and Messenger payloads into one internal schema; upsert buyers and conversations; store messages; ignore duplicates by channel message id.
+  - Accept: fixture payloads for all three channels parse correctly (tests); duplicates ignored.
+
+- [ ] **A-04 Send adapters.** Send text and image (product card) on each channel; record `sent` or `failed`; count outgoing messages in `usage_counters`.
+  - Accept: a test message reaches Yusuf's own WhatsApp, Instagram and Messenger test accounts.
+
+- [ ] **A-05 Voice notes.** Download media from the channel, transcribe with Whisper on Groq, store the transcript.
+  - Accept: 10 sample Pidgin voice notes transcribe; transcripts stored; failures fall back to "Abeg type am for me".
+
+- [ ] **A-06 Product search.** `search_products` using Postgres full-text plus `pg_trgm` over name, description, category, colours.
+  - Accept: queries like "blue gown", "ankara midi navy", "dat red shoe size 42" find the right seed products in tests.
+
+- [ ] **A-07 Agent core.** LLM call on Groq with the tools in `docs/AGENT_SPEC.md`, system prompt in `api/app/agent/prompts.py`, conversation memory (last 20 messages), price slots, composer and guard.
+  - Accept: the guard blocks any unslotted price (tests with tricky cases: "15k", "N15,000", "₦15000", "fifteen thousand naira"); sizes and quantities are not blocked.
+
+- [ ] **A-08 Draft and auto modes.** Draft mode stores replies as drafts and sends the vendor a WhatsApp message with Approve and Edit options; dashboard inbox shows drafts with Approve. Auto mode sends directly.
+  - Accept: both modes work end to end on Yusuf's test accounts.
+
+- [ ] **A-09 Hand-off.** When the vendor replies manually in a conversation, pause the agent for that conversation for 30 minutes; `handoff_to_vendor` tool alerts the vendor and pauses.
+  - Accept: tested on WhatsApp; pause visible in the dashboard inbox.
+
+- [ ] **A-10 Live inbox.** Dashboard conversations view with messages, transcripts, drafts and pause status, updating via Supabase Realtime.
+  - Accept: a new buyer message appears without a page reload.
+
+- [ ] **A-11 Agent test set.** `api/tests/agent_cases.yaml` with 30 or more cases from `docs/AGENT_SPEC.md` section 6, and a script that runs them and prints a pass rate.
+  - Accept: 90% or more pass, and 100% on the "no unslotted price" checks.
+
+- [ ] **A-12 AI photo onboarding.** `POST /vendor/products/suggest`: from a product photo, suggest name, category and description and up to 3 questions; dashboard shows the suggestion for the vendor to confirm or edit before saving.
+  - Accept: works on 5 sample product photos; nothing saves without the vendor's confirmation.
+
+**Gate 2:** A buyer conversation on each channel (WhatsApp, Instagram, Messenger) goes from question to held item using Yusuf's test accounts, in draft and auto mode.
+
+## Phase 3: Payments
+
+- [ ] **P-01 Gateway adapter.** `api/app/payments/base.py` interface (`create_payment_account`, `verify_webhook`, `query_status`) and `opay.py` implementation from OPay's official docs, in sandbox mode.
+  - Accept: sandbox account creation works; credentials only from env; doc URLs in comments.
+
+- [ ] **P-02 Hold and pay flow.** `hold_item` and `create_payment` tools; 30-minute holds; payment details sent by the composer.
+  - Accept: order moves `held → awaiting_payment`; stock reserved; buyer receives account details.
+
+- [ ] **P-03 Payment webhook.** `POST /webhooks/opay`: verify signature, re-query status, match amount and reference, mark `paid` once (idempotent on event id), decrement stock, store `payment_events`.
+  - Accept: tests for valid, duplicate, wrong amount, bad signature and unknown reference cases.
+
+- [ ] **P-04 Confirmations and alerts.** On paid: confirm to the buyer and send the vendor "Paid and verified" with item, size, buyer and amount. Unconfirmed payment claims and low stock also alert the vendor.
+  - Accept: alerts arrive on Yusuf's WhatsApp in sandbox tests; each alert stored in `alerts`.
+
+- [ ] **P-05 Expiry job.** `POST /jobs/expire-holds` (shared secret) expires unpaid holds and releases stock; scheduled every 5 minutes (free scheduler, e.g. GitHub Actions cron or Render cron if free).
+  - Accept: a held order expires after 30 minutes in a test with a shortened timer.
+
+- [ ] **P-06 Payment settings.** Dashboard flow to connect a vendor's OPay merchant account (credentials stored securely), with a test-connection button.
+  - Accept: credentials never shown again after saving; test connection reports success or a clear error.
+
+**Gate 3:** 20 sandbox orders paid and matched end to end; 5 fake payment claims correctly flagged.
+
+## Phase 4: Pilot readiness
+
+- [ ] **O-01 Metrics.** SQL views and a dashboard page for the pilot metrics in `docs/PRD.md` section 8, per vendor and overall.
+  - Accept: numbers match a manual count on seed data.
+
+- [ ] **O-02 Monitoring.** Error alerts to Yusuf (email or WhatsApp) for failed sends, failed webhooks and guard blocks; daily usage counts per vendor.
+  - Accept: a forced error produces an alert within 5 minutes.
+
+- [ ] **O-03 Onboarding kit.** `docs/PILOT_ONBOARDING.md`: step-by-step for connecting a vendor's WhatsApp (coexistence), Instagram and Facebook Page, and OPay; a privacy notice and pilot terms in plain English.
+  - Accept: Yusuf can follow it to onboard a test vendor in under 30 minutes.
+
+- [ ] **O-04 Backups and data export.** Document Supabase backup on the free tier; a script to export a vendor's data on request.
+  - Accept: export script produces a JSON file for the demo vendor.
+
+**Gate 4:** Yusuf onboards one friendly vendor and runs a full real order. Then the pilot starts.
