@@ -9,6 +9,9 @@ node_modules/
 out/
 *.tsbuildinfo
 .vercel/
+next-env.d.ts
+npm-debug.log*
+coverage/
 
 # Python
 __pycache__/
@@ -17,6 +20,10 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
 
 # Supabase local
 supabase/.temp/

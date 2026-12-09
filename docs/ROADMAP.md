@@ -16,7 +16,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 ## Phase 0: Setup
 
-- [ ] **S-01 Repo setup.** Add `.gitignore` entries for Node, Python, `.env`. Create empty `web/`, `api/`, `supabase/migrations/` folders with README stubs. Update the root `README.md` with the folder layout and how to run each part.
+- [x] **S-01 Repo setup.** Add `.gitignore` entries for Node, Python, `.env`. Create empty `web/`, `api/`, `supabase/migrations/` folders with README stubs. Update the root `README.md` with the folder layout and how to run each part.
   - Accept: `git status` clean after commit; README explains `web/` and `api/`; prototype files untouched.
 
 ## Phase 1: Dashboard (build first)
