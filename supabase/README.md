@@ -2,7 +2,66 @@
 
 Postgres schema for Chat2Shop on Supabase (free tier).
 
-- `migrations/`: numbered SQL files (`001_init.sql`, `002_...`), applied in order.
-- `seed.sql`: a demo vendor, categories and products for local testing.
+```
+supabase/
+  migrations/001_init.sql   # all tables, indexes, triggers, grants and row-level security
+  seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products
+  tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
+```
 
-**Status:** empty. Roadmap task **D-02** adds the first migration, row-level security policies, the seed file and the setup steps.
+## Apply to your Supabase project (SQL Editor, no install needed)
+
+This is the simplest route on Windows. The Supabase CLI needs Docker for its local database, and we don't need that yet.
+
+**1. Run the migration (once per project).**
+1. Open https://supabase.com/dashboard and choose your project.
+2. Left menu: **SQL Editor**, then **+ New query** (or "New SQL snippet").
+3. Open `supabase/migrations/001_init.sql` in VS Code or Notepad, select all (Ctrl+A), copy, and paste into the editor.
+4. Click **Run** (or Ctrl+Enter). If Supabase warns that the query has destructive operations (it sees the `revoke` lines), click **Run this query**.
+5. Expected: "Success. No rows returned".
+6. Check: left menu **Table Editor** lists 13 tables: `alerts`, `buyers`, `categories`, `channel_accounts`, `conversations`, `gateway_accounts`, `messages`, `orders`, `payment_events`, `products`, `promos`, `usage_counters`, `vendors`. None of them should show an "RLS disabled" or "Unrestricted" warning.
+
+Run the migration only once. A second run fails with `relation "vendors" already exists`, which is harmless; nothing changes.
+
+**2. Load the demo data (optional, safe to repeat).**
+1. **+ New query**, paste all of `supabase/seed.sql`, click **Run**.
+2. Expected: "Success. No rows returned".
+3. Check: Table Editor → `products` shows 8 rows. Prices are in kobo, so `2800000` means ₦28,000.
+
+The seed creates a demo sign-in user `demo-vendor@example.com`, which nobody can log into. It exists only because each vendor row must belong to a real Supabase user.
+
+**3. Check that vendors are kept apart (RLS check).**
+1. **+ New query**, paste all of `supabase/tests/rls_check.sql`, click **Run**. Confirm the destructive-operation warning if shown (the script deletes its own test data at the end).
+2. **Pass:** the result is one row: `All RLS checks passed`.
+3. **Fail:** an error that starts with `RLS CHECK FAILED` and names the check, e.g. `RLS CHECK FAILED 2: A can read B's products`.
+
+The script creates two throwaway vendors, A and B, then acts as signed-in vendor A, using the same role and login claims Supabase uses for a real user. It checks that A:
+- sees only its own vendor row, products, categories, buyers and orders (checks 1 to 6)
+- cannot change, delete or add to B's catalogue (7 to 9)
+- cannot link its product to B's category (10)
+- cannot rename B's business (11)
+- cannot mark even its own order paid from the dashboard (12; only `api/` can)
+- cannot read `payment_events` (13)
+
+It also checks that B still sees its own data (14) and that someone not signed in sees nothing (15). Then it deletes everything it created. If any check fails, nothing it created is kept. Re-run it after every future migration.
+
+## What the schema enforces
+
+- Money columns (`price_kobo`, `unit_price_kobo`, `amount_kobo`) are integer kobo (`bigint`), never decimals.
+- Row-level security on every table. Vendors can read and write their own categories, products and promos. They can read their own channel connections, buyers, conversations, messages, orders, alerts and usage. Only `api/` (service role) writes those. `payment_events` is visible to `api/` only.
+- Only `api/` can change an order, so only the payment webhook can set `paid`. A paid order must have `paid_at` and `gateway_reference`.
+- Composite foreign keys stop one vendor's row from pointing at another vendor's category, product, buyer or conversation.
+- A category with products cannot be deleted.
+- Promos for one category cannot overlap in time, and the discount is 1 to 90%.
+- WhatsApp numbers are stored as `234` followed by 10 digits, e.g. `2348012345678`.
+- A vendor row cannot exist without `consent_at` (NDPA consent).
+- `products.search` is a full-text vector over name, category, colours and description. It is kept current by triggers, including when a category is renamed. `pg_trgm` indexes the product name for fuzzy matches.
+- Deleting a user in Supabase Auth deletes their vendor row and all their data.
+
+## Later migrations
+
+Add a new numbered file (`002_<what>.sql`) and apply it the same way. Never edit `001_init.sql` after it has run on a real project.
+
+## Optional: Supabase CLI
+
+If you later install Docker Desktop, the Supabase CLI (`npx supabase`) can run a local copy of the database and apply `migrations/` plus `seed.sql` automatically (https://supabase.com/docs/guides/local-development). Not needed for the pilot.

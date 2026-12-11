@@ -74,7 +74,7 @@ chat2shop/
 
 ## 4. Data model (Supabase Postgres)
 
-All tables have `id uuid primary key default gen_random_uuid()` and `created_at timestamptz default now()`. Every vendor-owned table has `vendor_id` and a row-level security policy that limits access to the signed-in vendor.
+All tables have `id uuid primary key default gen_random_uuid()` and `created_at timestamptz default now()`. Money columns are `bigint` kobo. The full schema is `supabase/migrations/001_init.sql`. Every vendor-owned table has `vendor_id` and a row-level security policy that limits access to the signed-in vendor.
 
 | Table | Key columns |
 | --- | --- |
@@ -82,11 +82,11 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 | `channel_accounts` | `vendor_id`, `channel` (`whatsapp`, `instagram`, `messenger`), `external_id` (phone number id, IG account id, page id), `status` |
 | `gateway_accounts` | `vendor_id`, `gateway` (`opay`), `merchant_id`, `status`; secrets stored in Supabase Vault or encrypted, never in plain columns |
 | `categories` | `vendor_id`, `name` |
-| `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` int, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path`, `search` tsvector |
+| `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` bigint, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path`, `search` tsvector |
 | `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one active promo per category |
 | `buyers` | `vendor_id`, `channel`, `channel_user_id`, `display_name` |
 | `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
-| `messages` | `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`), `body`, `transcript`, `status` (`draft`, `sent`, `rejected`, `failed`), `channel_message_id` |
+| `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`), `body`, `transcript`, `status` (`draft`, `sent`, `rejected`, `failed`), `channel_message_id` |
 | `orders` | `vendor_id`, `buyer_id`, `conversation_id`, `product_id`, `size`, `colour`, `qty`, `unit_price_kobo`, `discount_pct`, `amount_kobo`, `status` (`held`, `awaiting_payment`, `paid`, `cancelled`, `expired`), `hold_expires_at`, `gateway`, `gateway_reference`, `pay_account_number`, `pay_bank_name`, `paid_at` |
 | `payment_events` | `order_id`, `gateway`, `event_id` (unique, for idempotency), `payload` jsonb, `signature_ok` bool, `status_check` text, `received_at` |
 | `alerts` | `vendor_id`, `kind` (`paid`, `unconfirmed_claim`, `low_stock`, `draft_waiting`), `order_id`, `sent_at` |

@@ -16,7 +16,7 @@ web/
 
 ## Brand
 
-Colours and font are set once in `app/globals.css` (Tailwind `@theme`) and `app/layout.tsx` (Inter via `next/font`). Use the tokens, not raw hex values:
+Colours and font are set once in `app/globals.css` (Tailwind `@theme`) and `app/layout.tsx` (Inter for body text and Space Grotesk for headings, via `next/font`; `h1` to `h3` use the heading font automatically, or add `font-heading`). Use the tokens, not raw hex values:
 
 | Token | Hex | Example classes |
 | --- | --- | --- |

@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-6 py-16">
-      <p className="text-xl font-bold tracking-tight">
+      <p className="font-heading text-xl font-bold tracking-tight">
         Chat<span className="text-brand">2</span>Shop
       </p>
       <div className="flex flex-col gap-4">
