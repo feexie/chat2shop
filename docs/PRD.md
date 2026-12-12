@@ -1,6 +1,6 @@
 # Chat2Shop MVP: product requirements
 
-Status: MVP for a 10-vendor pilot. Last updated: 9 December 2026.
+Status: MVP for a 10-vendor pilot. Last updated: 12 December 2026 (added languages, co-pilot mode, hand-over summary, posts and insights).
 
 ## 1. Problem
 
@@ -70,6 +70,34 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 - Low stock (at or below a threshold the vendor sets; default 2).
 - Draft replies waiting for approval (draft mode).
 
+### 5.5 Languages (Phase 2, extended)
+
+- Launch languages: English and Nigerian Pidgin.
+- Hausa next, in the pilot (Yusuf can review quality). Yoruba and Igbo after a native-speaker review of at least 30 test conversations each.
+- Detect the buyer's language per message (text and voice note). Reply in the buyer's language.
+- Vendor language setting (one or more). Whenever the buyer's language is not one of the vendor's, the inbox shows a translation of every buyer message into the vendor's language, and every agent reply with its translation.
+- Prices stay slots through translation: the guard runs on the final translated text (see AGENT_SPEC).
+- Candidate model for Hausa, Yoruba and Igbo: N-ATLaS (Llama-based, by Awarri, FMCIDE and NCAIR). Main reasoning and tool calls stay on Llama via Groq.
+
+### 5.6 Co-pilot mode (vendor online)
+
+- When the vendor sends a message manually in a conversation, the agent stops replying there (existing hand-off pause) but keeps listening.
+- While paused, if the buyer writes in a language the vendor does not speak, the agent shows the translation and offers to send the vendor's reply in the buyer's language (vendor types in English, buyer receives Hausa). Nothing is sent without the vendor's tap.
+- Vendor setting for how much the assistant helps when they are in a chat: quiet, translate only, or translate and suggest replies (default: translate and suggest). Survey question in the Tally form decides the default.
+
+### 5.7 Tension hand-over
+
+- Triggers: buyer claims payment that the gateway has not confirmed, anger or complaint, refund or delivery dispute, anything outside the tools.
+- The agent pauses, replies politely without promising anything, and sends the vendor one alert with a summary card: order, account issued and when, gateway check result and time, hold status, last 3 buyer messages, and a suggested reply in the buyer's language.
+
+### 5.8 Posts and insights (Phase 5, after the pilot gate unless time allows)
+
+- Connect a Facebook Page and an Instagram professional account (Meta Graph API).
+- Best time to post: build an hour-by-day heatmap from the follower activity metrics the API provides; where a metric is unavailable, fall back to the vendor's own post engagement and inbound message times.
+- Schedule posts to Facebook and Instagram: image from the catalogue, AI-drafted caption the vendor can edit, price inserted from the catalogue (never generated).
+- Post performance: reach, engagement, DMs started, orders and verified revenue per post (attribute chats to a post by a keyword or link in the caption).
+- Weekly insight: which products, posting times and buyer languages bring sales.
+
 ## 6. Non-functional requirements
 
 - Reply time: median under 1 minute from buyer message to agent reply.
@@ -83,9 +111,9 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 
 - Delivery booking and rider tracking.
 - More than one payment gateway (Moniepoint and Paystack come after the pilot).
-- Campaigns by voice note, auto-posting, engagement insights.
+- Campaigns by voice note. (Post scheduling and insights move to Phase 5, see 5.8.)
 - Replying to post comments.
-- Hausa and Yoruba replies.
+- Yoruba and Igbo replies before native-speaker review (see 5.5).
 - Team accounts for vendors.
 - Anything that holds or moves vendor money.
 

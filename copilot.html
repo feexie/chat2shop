@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat2Shop demo: vendor co-pilot</title>
+<meta name="description" content="Chat2Shop demo. The AI steps back when the vendor opens a chat, keeps listening, translates Hausa, Yoruba and Igbo both ways, and calls the vendor in when a chat gets tense.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.inbox .row{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff}
+.inbox .nm{font-weight:600;font-size:14px}
+.inbox .pv{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox .rt{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:11px;color:var(--muted)}
+.listen{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px;background:#ECFEFF;border-bottom:1px solid #A5F3FC;font-size:12px;color:#155E75}
+.pulse{width:9px;height:9px;border-radius:50%;background:#06B6D4;box-shadow:0 0 0 0 rgba(6,182,212,.6);animation:pl 1.6s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 8px rgba(6,182,212,0)}100%{box-shadow:0 0 0 0 rgba(6,182,212,0)}}
+.phone{background:var(--chat)}
+.sugg{flex:none;margin:0 10px 6px;background:#fff;border:1px solid #A7D7CF;border-radius:14px;padding:10px 12px;font-size:13px}
+.sugg .hd{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--teal);margin-bottom:4px}
+.story{align-self:stretch;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:12.5px}
+.story .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.story .ln{display:flex;gap:8px;padding:4px 0;border-top:1px solid #F3F1EC}
+.story .ln:first-of-type{border-top:0}
+.story .k{width:74px;flex:none;color:var(--muted)}
+</style>
+</head>
+<body>
+<nav class="demo-nav"><a href="index.html">Home</a><a href="chat.html">Buyer chat</a><a class="on" href="copilot.html">Vendor co-pilot</a><a href="dashboard.html">Dashboard</a><a href="posts.html">Posts &amp; insights</a></nav>
+<div class="stage"><div class="phone">
+  <div class="sb" style="background:#fff"><span>10:12</span><span class="r">●●●● 4G ▮</span></div>
+
+  <!-- INBOX -->
+  <div data-step="0" data-until="1" style="flex:1;display:flex;flex-direction:column;min-height:0;background:var(--cream)">
+    <div class="topbar"><div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 5h16v11H8l-4 4z"/></svg></div><span class="h">Inbox</span></div><span class="chip" style="background:#DCFCE7;color:#166534"><span class="dot" style="background:#16A34A"></span>AI on</span></div>
+    <div style="padding:0 16px 10px"><div class="panel" style="display:flex;gap:12px;align-items:center;padding:12px"><div style="font-size:26px;font-weight:700" class="h">18<span style="font-size:14px;color:#6B7280">/21</span></div><div style="font-size:12.5px;color:#374151">chats handled by AI today<br><span style="color:#15803D;font-weight:600">4 sales closed · ₦139,000 verified</span></div></div></div>
+    <div class="alert bad" data-step="1" style="margin:0 16px 10px;box-shadow:0 6px 18px rgba(185,28,28,.15)"><span>🔔</span><div><b>Needs you: Emeka · Facebook</b>Says he paid since morning. Gateway shows no payment. AI paused this chat.</div></div>
+    <div class="inbox" style="flex:1;overflow:hidden">
+      <div class="row"><div class="av" style="background:#E0E7FF;color:#3730A3">EM</div><div class="grow"><div class="nm">Emeka</div><div class="pv">I don send the money since morning o…</div></div><div class="rt">10:11<span class="chip ch-fb">Facebook</span></div></div>
+      <div class="row"><div class="av" style="background:#FCE7F3;color:#9D174D">AM</div><div class="grow"><div class="nm">Amina</div><div class="pv">Don Allah, kuna da takalman mata?</div></div><div class="rt">10:09<span class="chip ch-ig">Instagram</span></div></div>
+      <div class="row"><div class="av" style="background:#DCFCE7;color:#166534">MU</div><div class="grow"><div class="nm">Musa · Kano</div><div class="pv">✅ AI closed sale · ₦72,000 verified</div></div><div class="rt">Yesterday<span class="chip ch-wa">WhatsApp</span></div></div>
+      <div class="row"><div class="av" style="background:#FEF3C7;color:#92400E">TB</div><div class="grow"><div class="nm">Tolu B.</div><div class="pv">AI · Ẹ kú àárọ̀! Size 41 wà, ₦15,500…</div></div><div class="rt">09:54<span class="chip ch-ig">Instagram</span></div></div>
+      <div class="row"><div class="av" style="background:#E0F2FE;color:#075985">NC</div><div class="grow"><div class="nm">Ngozi C.</div><div class="pv">AI · Ọ dị, size 38 dị. Ka m jide ya?</div></div><div class="rt">09:31<span class="chip ch-wa">WhatsApp</span></div></div>
+    </div>
+  </div>
+
+  <!-- EMEKA: HANDOVER -->
+  <div data-step="2" data-until="2" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div class="hdr" style="border-bottom:1px solid var(--line);background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><div class="av" style="background:#E0E7FF;color:#3730A3">EM</div><div style="flex:1"><p class="t">Emeka</p><p class="s" style="color:#B91C1C">AI paused · your turn</p></div><span class="chip ch-fb">Facebook</span></div>
+    <div class="msgs" data-fit>
+      <div class="b in">Good morning. I want the brown sneakers, size 44.</div>
+      <div class="b ai"><span class="tag">AI · PIDGIN</span>Morning! Brown sneakers size 44 dey, ₦21,000. I don hold am for you. Pay into this account…</div>
+      <div class="b in">I don send the money since morning o! Una never send my shoe 😡</div>
+      <div class="story">
+        <div class="hd"><b>The full story for you</b><span class="badge bad">Payment not found</span></div>
+        <div class="ln"><span class="k">Order</span><span>#C2S-1038 · Brown sneakers 44 · ₦21,000</span></div>
+        <div class="ln"><span class="k">Account</span><span>One-time OPay account, sent 08:02</span></div>
+        <div class="ln"><span class="k">Gateway</span><span><b style="color:#B91C1C">No payment received</b> · checked 10:11</span></div>
+        <div class="ln"><span class="k">Hold</span><span>Expired 08:32 · stock released</span></div>
+      </div>
+    </div>
+    <div class="sugg"><div class="hd">SUGGESTED REPLY · PIDGIN</div>Sorry for the wahala, Emeka. The money never land for the account wey I send. Abeg check your bank app or send the reference make I trace am. I fit hold the shoe again for you.</div>
+    <div class="composer"><div class="in">Type a reply…</div><div class="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></div></div>
+  </div>
+
+  <!-- AMINA: LISTENING + TRANSLATE -->
+  <div data-step="3" style="flex:1;display:flex;flex-direction:column;min-height:0">
+    <div class="hdr" style="border-bottom:1px solid var(--line);background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><div class="av" style="background:#FCE7F3;color:#9D174D">AM</div><div style="flex:1"><p class="t">Amina</p><p class="s" style="color:#6B7280">Kaduna · speaks Hausa</p></div><span class="chip ch-ig">Instagram</span></div>
+    <div class="listen"><span class="pulse"></span><span><b>You're in this chat.</b> AI stepped back and is listening. It will translate and help.</span></div>
+    <div class="msgs" data-fit>
+      <div class="b in">Don Allah, kuna da takalman mata? Ina son launin ruwan ƙasa.<span class="tr"><b>TRANSLATED FROM HAUSA</b>Please, do you have women's shoes? I want brown.</span><span class="tm">10:09</span></div>
+      <div class="b me" data-step="4">Yes! Brown women's flats, sizes 37 to 41, ₦12,500. Want me to send pictures?<span class="tr"><b>SENT IN HAUSA</b>Eh! Muna da takalman mata masu launin ruwan ƙasa, lamba 37 zuwa 41, ₦12,500. In turo miki hotuna?</span><span class="tm">10:10 · You, translated by AI</span></div>
+      <div class="b in" data-step="4">Eh, don Allah. Lamba 39.<span class="tr"><b>TRANSLATED FROM HAUSA</b>Yes please. Size 39.</span><span class="tm">10:10</span></div>
+    </div>
+    <div class="sugg" data-step="3" data-until="3"><div class="hd">AI · REPLY IN HAUSA FOR YOU</div>Type in English. I'll send it in Hausa and show you both.</div>
+    <div class="composer"><div class="in" id="cmp">Type in English…</div><div class="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></div></div>
+  </div>
+</div></div>
+<script>
+window.CAPS=["Inbox: AI is selling on all three channels","Tension: buyer claims payment, AI calls the vendor in","The full story and a calm suggested reply","Vendor opens a chat: AI steps back and listens","Vendor types English, buyer reads Hausa"];
+</script>
+<script src="assets/step.js"></script>
+</body>
+</html>

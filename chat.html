@@ -3,76 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chat2Shop: buyer chat (demo)</title>
-<meta name="description" content="Chat2Shop is an AI sales assistant for Nigerian vendors on WhatsApp, Instagram and Facebook. It sells from your real catalogue and confirms payments before you ship.">
-<meta property="og:title" content="Chat2Shop: buyer chat (demo)">
-<meta property="og:description" content="Chat2Shop is an AI sales assistant for Nigerian vendors on WhatsApp, Instagram and Facebook. It sells from your real catalogue and confirms payments before you ship.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
-<style>
-body{margin:0}
-a{color:#0F766E}a:hover{color:#115E59}
-</style>
-<style>@media (min-width: 500px){body{background:#E7E5DF!important;display:flex;justify-content:center;padding:24px 0}}</style>
+<title>Chat2Shop demo: the AI sells in Hausa and blocks a fake alert</title>
+<meta name="description" content="Chat2Shop demo. A buyer in Kano sends a Hausa voice note to a vendor in Aba. The AI sales assistant answers in Hausa from the catalogue, holds the item, sends a one-time payment account and confirms only when the gateway confirms the money.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<div style="width: 100%; max-width: 390px; min-height: 100vh; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: #111827; background: #EFEDE7; display: flex; flex-direction: column">
-<div style="background: #0F766E; color: #fff; padding: 16px; display: flex; align-items: center; gap: 12px">
-<div style="width: 40px; height: 40px; border-radius: 50%; background: #FFEDD5; color: #9A3412; display: flex; align-items: center; justify-content: center; font-weight: 700">AC</div>
-<div>
-<p style="margin: 0; font-weight: 600; font-size: 16px">Amaka Couture</p>
-<p style="margin: 2px 0 0; font-size: 12px; color: #CCFBF1">AI sales agent · replies instantly</p>
-</div>
-</div>
+<nav class="demo-nav"><a href="index.html">Home</a><a class="on" href="chat.html">Buyer chat</a><a href="copilot.html">Vendor co-pilot</a><a href="dashboard.html">Dashboard</a><a href="posts.html">Posts &amp; insights</a></nav>
+<div class="stage"><div class="phone">
+  <div class="sb" style="background:#0F766E;color:#fff"><span>21:47</span><span class="r">●●●● 4G ▮</span></div>
+  <div class="hdr" style="background:#0F766E;color:#fff">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    <div class="av" style="background:#FFEDD5;color:#9A3412">CS</div>
+    <div style="flex:1;min-width:0"><p class="t">Chinedu Shoes</p><p class="s">Aba · <span id="who">AI assistant on</span></p></div>
+    <span class="chip" style="background:rgba(255,255,255,.16);color:#fff"><span class="dot" style="background:#4ADE80"></span>WhatsApp</span>
+  </div>
+  <div class="msgs" data-fit>
+    <div class="sys" data-step="0">Chinedu is away. Chat2Shop AI is handling new chats.</div>
 
-<div style="flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45">
-<div style="align-self: flex-end; background: #fff; border-radius: 14px 14px 4px 14px; padding: 10px 12px; max-width: 270px">
-<div style="display: flex; align-items: center; gap: 8px">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-<div style="flex: 1; height: 4px; background: #CBD5E1; border-radius: 2px"></div>
-<span style="font-size: 12px; color: #4B5563">0:06</span>
-</div>
-<p style="margin: 8px 0 0; font-size: 13px; color: #4B5563; font-style: italic">"Abeg, dat blue gown wey una post yesterday, e still dey for size 14?"</p>
-</div>
+    <div class="b in" data-step="0">
+      <div class="vn"><div class="play"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M7 4v16l13-8z"/></svg></div>
+        <div class="wave" id="wv"></div><span style="font-size:11px;color:#6B7280">0:07</span></div>
+      <span class="tr" data-step="1"><b>TRANSCRIBED · HAUSA</b>"Ina son takalma guda huɗu, lamba 43. Akwai baƙi?"</span>
+      <span class="tm">Musa · Kano · 21:46</span>
+    </div>
 
-<div style="align-self: flex-start; background: #E6F4F1; border-radius: 14px 14px 14px 4px; padding: 10px 12px; max-width: 280px">Good evening! Na this one you mean? Size 14 still dey.</div>
+    <div class="typing" data-step="1" data-until="1"><i></i><i></i><i></i></div>
 
-<div style="align-self: flex-start; background: #fff; border-radius: 14px; overflow: hidden; width: 260px; border: 1px solid #D6D3CB">
-<div style="height: 150px; background: repeating-linear-gradient(45deg, #1E3A8A 0 12px, #1D4ED8 12px 24px)"></div>
-<div style="padding: 10px 12px">
-<p style="margin: 0; font-weight: 600">Navy Ankara Midi</p>
-<p style="margin: 2px 0 0; font-size: 13px; color: #4B5563">Sizes 10 to 16 · also in wine and green</p>
-<p style="margin: 6px 0 0"><span style="text-decoration: line-through; color: #4B5563; font-size: 13px">₦28,000</span> <strong style="color: #C2410C">₦24,000</strong> <span style="font-size: 12px; color: #4B5563">Friday deal</span></p>
-</div>
-</div>
+    <div class="b ai" data-step="2"><span class="tag">AI · HAUSA</span>Barka da yamma Musa! Eh, akwai baƙin takalma lamba 43. Ga shi:<span class="tm">21:47</span></div>
+    <div class="card" data-step="2">
+      <div class="img" style="background:linear-gradient(135deg,#F5F0E8,#E7DFD2)">
+        <svg viewBox="0 0 262 140" width="262" height="140"><ellipse cx="131" cy="118" rx="96" ry="9" fill="#00000018"/>
+          <path d="M44 100c10-26 34-38 58-40l20-22c6-6 16-6 22 1l12 14c14 4 40 6 58 14 16 7 20 20 18 30-2 6-8 9-16 9H58c-10 0-17-3-14-6z" fill="#1F2937"/>
+          <path d="M92 64c18-2 40 4 60 12" stroke="#4B5563" stroke-width="3" fill="none"/><path d="M48 104h184" stroke="#0B0F17" stroke-width="7" stroke-linecap="round"/>
+          <path d="M128 50l14 15" stroke="#6B7280" stroke-width="2"/></svg>
+        <span class="chip" style="position:absolute;top:10px;left:10px;background:#fff;color:#0F766E">From catalogue</span>
+      </div>
+      <div class="body"><p class="nm">Classic Leather Loafer · Black</p>
+        <p class="meta">Lamba 40 zuwa 45 · Akwai guda 12</p>
+        <p class="meta" style="margin-top:6px"><span class="price">₦18,000</span> kowane ɗaya</p></div>
+    </div>
+    <div class="b ai" data-step="2"><span class="tag">AI · HAUSA</span>Guda huɗu: jimilla <b>₦72,000</b>. In ajiye maka su?<span class="tr" style="border-color:#A7D7CF"><b>FOR CHINEDU · ENGLISH</b>Four pairs: total ₦72,000. Shall I hold them for you?</span><span class="tm">21:47</span></div>
 
-<div style="align-self: flex-end; background: #fff; border-radius: 14px 14px 4px 14px; padding: 10px 12px; max-width: 260px">E fine o! Wetin be the material? E go fit wear for owambe?</div>
+    <div class="b in" data-step="3">Eh, ajiye min. Zan biya yanzu.<span class="tr"><b>ENGLISH</b>Yes, hold them. I'll pay now.</span><span class="tm">21:48</span></div>
+    <div class="sys" data-step="3">🔒 4 × Classic Loafer (43) held for 30 minutes · stock 12 → 8</div>
+    <div class="b ai" data-step="3"><span class="tag">AI · HAUSA</span>Na ajiye maka. Ka tura daidai ₦72,000 zuwa wannan asusun na wannan odar kawai:<span class="tm">21:48</span></div>
+    <div class="pay" data-step="3">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700;color:#0F766E;letter-spacing:.06em">ONE-TIME ACCOUNT</span><span class="badge gray">Demo</span></div>
+      <div class="acct">812 345 6789</div>
+      <div class="row"><span style="color:#6B7280">Bank</span><span>OPay · Chinedu Shoes</span></div>
+      <div class="row"><span style="color:#6B7280">Amount</span><b>₦72,000</b></div>
+      <div class="row"><span style="color:#6B7280">Expires in</span><b style="color:#B45309">29:41</b></div>
+    </div>
 
-<div style="align-self: flex-start; background: #E6F4F1; border-radius: 14px 14px 14px 4px; padding: 10px 12px; max-width: 280px">Na 100% cotton Ankara, the cut na midi with flare. Plenty customers don wear am go owambe. If you wan, I fit add matching gele for ₦3,500.</div>
+    <div class="receipt" data-step="4"><div class="scr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><b>Transfer successful</b><span>₦72,000</span></div><span class="tm">Na tura. · 21:50</span></div>
+    <div class="b ai" data-step="4"><span class="tag">AI · HAUSA</span>Na gode. Kuɗin bai iso ba tukuna. Zan sanar da kai da zarar ya iso.<span class="tr" style="border-color:#A7D7CF"><b>ENGLISH</b>Thank you. The money hasn't arrived yet. I'll tell you once it lands.</span><span class="tm">21:50</span></div>
+    <div class="alert warn" data-step="4"><span>⚠️</span><div><b>Screenshot is not proof</b>Gateway shows ₦0 received. Order stays on hold. Chinedu alerted.</div></div>
 
-<div style="align-self: flex-end; background: #fff; border-radius: 14px 14px 4px 14px; padding: 10px 12px; max-width: 260px">Just the gown. Hold size 14 for me.</div>
-
-<div style="align-self: flex-start; background: #E6F4F1; border-radius: 14px 14px 14px 4px; padding: 10px 12px; max-width: 280px">Done! I don hold am for you. Pay ₦24,000 to this account:<br><strong>OPay · [ORDER ACCOUNT NO.]</strong><br>Amaka Couture. E dey only for this order, and e go expire in 30 minutes.</div>
-
-<div style="align-self: flex-end; background: #fff; border-radius: 14px 14px 4px 14px; padding: 10px 12px; max-width: 260px">I don send am now!</div>
-
-<div style="align-self: flex-start; background: #E6F4F1; border-radius: 14px 14px 14px 4px; padding: 10px 12px; max-width: 280px; color: #4B5563; font-size: 13px">Waiting for OPay to confirm...</div>
-
-<div style="align-self: flex-start; background: #DCFCE7; border-radius: 14px 14px 14px 4px; padding: 10px 12px; max-width: 280px; color: #14532D">
-<div style="display: flex; align-items: center; gap: 6px; font-weight: 700">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-Payment confirmed
-</div>
-<p style="margin: 4px 0 0">OPay don confirm am: ₦24,000 received at 2:14 PM. Thank you Chidi! Amaka go dispatch your gown tomorrow, I go send you the rider number.</p>
-</div>
-</div>
-
-<div style="background: #fff; padding: 10px 12px; display: flex; gap: 8px; align-items: center; border-top: 1px solid #E5E7EB">
-<label for="msg" style="position: absolute; left: -9999px">Message</label>
-<input id="msg" type="text" placeholder="Type a message" style="flex: 1; min-width: 0; border: 1px solid #D1D5DB; border-radius: 999px; padding: 12px 14px; font-size: 14px; font-family: inherit">
-<button type="button" aria-label="Send voice note" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #0F766E; display: flex; align-items: center; justify-content: center">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
-</button>
-</div>
-</div>
+    <div class="alert ok" data-step="5"><span>✅</span><div><b>OPay confirmed ₦72,000</b>Reference matches order #C2S-1043 · checked with the gateway</div></div>
+    <div class="b ai" data-step="5"><span class="tag">AI · HAUSA</span>An tabbatar da biyan kuɗi! Na gode Musa. Za a tura takalman gobe da safe. 🙏<span class="tm">21:53</span></div>
+  </div>
+  <div class="composer"><div class="in">Message</div><div class="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></div></div>
+</div></div>
+<script>
+window.CAPS=["Musa in Kano sends a Hausa voice note","AI transcribes the Hausa","AI answers in Hausa from the real catalogue","Item held, one-time account sent","Fake screenshot? Not confirmed, vendor alerted","Gateway confirms: paid and verified"];
+const wv=document.getElementById('wv');let h='';for(let i=0;i<30;i++){h+='<i style="height:'+(5+Math.round(14*Math.abs(Math.sin(i*1.7)*Math.cos(i*.6))))+'px"></i>'}wv.innerHTML=h;
+</script>
+<script src="assets/step.js"></script>
 </body>
 </html>

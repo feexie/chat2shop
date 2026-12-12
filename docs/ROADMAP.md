@@ -94,6 +94,15 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [ ] **A-12 AI photo onboarding.** `POST /vendor/products/suggest`: from a product photo, suggest name, category and description and up to 3 questions; dashboard shows the suggestion for the vendor to confirm or edit before saving.
   - Accept: works on 5 sample product photos; nothing saves without the vendor's confirmation.
 
+- [ ] **A-13 Hausa language layer.** Language detection per message; Hausa replies via a translation step (N-ATLaS candidate, behind a feature flag) with price slots preserved; Hausa voice notes transcribed. 30 Hausa eval cases in `api/tests/agent_cases_ha.yaml`.
+  - Accept: Yusuf rates 90% or more of Hausa replies as natural and correct; 100% pass the price guard; flag off means no Hausa replies.
+
+- [ ] **A-14 Co-pilot mode.** While a conversation is paused for the vendor, show translations of buyer messages in the inbox and offer "send in buyer's language" for the vendor's reply; vendor setting: quiet, translate only, translate and suggest.
+  - Accept: vendor types English, buyer receives Hausa, both versions stored; nothing sends without the vendor's tap.
+
+- [ ] **A-15 Hand-over summary card.** `handoff_to_vendor` sends the summary in AGENT_SPEC section 7 to the vendor (WhatsApp alert and inbox).
+  - Accept: tested with a fake payment claim and an angry buyer; card data matches the database.
+
 **Gate 2:** A buyer conversation on each channel (WhatsApp, Instagram, Messenger) goes from question to held item using Yusuf's test accounts, in draft and auto mode.
 
 ## Phase 3: Payments
@@ -133,3 +142,17 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
   - Accept: export script produces a JSON file for the demo vendor.
 
 **Gate 4:** Yusuf onboards one friendly vendor and runs a full real order. Then the pilot starts.
+
+## Phase 5: Posts and insights (after the pilot gate, unless time allows earlier)
+
+- [ ] **G-01 Connect Facebook Page and Instagram professional account.** Graph API permissions for insights and content publishing; document app review needs in `docs/META_SETUP.md`. Check the current Graph API docs for which follower-activity metrics exist before building.
+  - Accept: insights pull works for Yusuf's own test page and account.
+
+- [ ] **G-02 Best time to post.** Hour-by-day heatmap from follower activity metrics, with a fallback to the vendor's own engagement and inbound message times.
+  - Accept: heatmap matches the raw data for the test account; fallback used when the metric is missing.
+
+- [ ] **G-03 Post scheduler.** Schedule an image post with an AI-drafted, vendor-edited caption to Facebook and Instagram at a chosen or suggested time; prices inserted from the catalogue.
+  - Accept: a scheduled post goes live on both test accounts at the set time.
+
+- [ ] **G-04 Post performance and insight.** Reach, engagement, DMs started, orders and verified revenue per post (keyword attribution); weekly "what sells" summary including buyer languages.
+  - Accept: numbers match a manual count on test data.

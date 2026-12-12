@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat2Shop demo: posts and insights</title>
+<meta name="description" content="Chat2Shop demo. Learn when your Facebook and Instagram followers are most active, schedule posts and Friday deals for that time, and see which posts bring buyers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.seg{display:flex;background:#F1EFEA;border-radius:10px;padding:3px;gap:3px}
+.seg span{flex:1;text-align:center;font-size:12.5px;font-weight:600;padding:7px 0;border-radius:8px;color:#6B7280}
+.seg span.on{background:#fff;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.post{display:flex;gap:10px;align-items:center}
+.pimg{width:64px;height:64px;border-radius:12px;flex:none;overflow:hidden;position:relative}
+.met{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;text-align:center}
+.met div{background:#F8F7F3;border-radius:10px;padding:7px 0}
+.met b{display:block;font-size:15px}.met span{font-size:10.5px;color:#6B7280}
+</style>
+</head>
+<body>
+<nav class="demo-nav"><a href="index.html">Home</a><a href="chat.html">Buyer chat</a><a href="copilot.html">Vendor co-pilot</a><a href="dashboard.html">Dashboard</a><a class="on" href="posts.html">Posts &amp; insights</a></nav>
+<div class="stage"><div class="phone">
+  <div class="sb"><span>16:20</span><span class="r">●●●● 4G ▮</span></div>
+  <div class="topbar"><div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div><span class="h" style="font-size:18px">Posts</span></div><span style="display:flex;gap:6px"><span class="chip ch-ig">Instagram</span><span class="chip ch-fb">Facebook</span></span></div>
+  <div class="app">
+
+  <!-- BEST TIME -->
+  <div class="scroll" data-step="0" data-until="0">
+    <div class="h" style="font-size:20px;margin:2px 0 4px">When your followers are online</div>
+    <div style="font-size:12.5px;color:#6B7280">Learned from 30 days of Instagram and Facebook activity on your pages.</div>
+    <div class="seg" style="margin:12px 0"><span class="on">Both</span><span>Instagram</span><span>Facebook</span></div>
+    <div class="panel" style="padding:12px">
+      <div class="heat" id="heat"></div>
+      <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:10.5px;color:#6B7280;margin-top:8px">Less<span style="width:12px;height:12px;border-radius:3px;background:#FFF1E6"></span><span style="width:12px;height:12px;border-radius:3px;background:#FDBA8C"></span><span style="width:12px;height:12px;border-radius:3px;background:#EA580C"></span><span style="width:12px;height:12px;border-radius:3px;background:#9A3412"></span>More</div>
+    </div>
+    <div class="sec">Best times this week</div>
+    <div class="panel list" style="padding:2px 14px">
+      <div class="it"><div class="grow"><div class="a">Friday · 8pm to 10pm</div><div class="b2">Peak for Instagram and Facebook</div></div><span class="badge ok">Best</span></div>
+      <div class="it"><div class="grow"><div class="a">Sunday · 6pm to 9pm</div><div class="b2">Strong on Facebook</div></div><span class="badge gray">Good</span></div>
+      <div class="it"><div class="grow"><div class="a">Weekdays · 12pm to 1pm</div><div class="b2">Lunch break scroll</div></div><span class="badge gray">Good</span></div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="scroll" data-step="1" data-until="1">
+    <div class="h" style="font-size:20px;margin:2px 0 10px">Schedule a post</div>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <div style="height:180px;background:linear-gradient(135deg,#FDF2E9,#F3E3D3);position:relative" data-shoe="#92400E|flat"></div>
+      <div style="padding:12px 14px">
+        <div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#0F766E">CAPTION DRAFTED BY AI · EDIT ANYTIME</div>
+        <div style="font-size:13.5px;margin-top:5px;line-height:1.45">Friday don land! 🔥 Women's leather flats, sizes 37 to 41. <b>15% off today only.</b> Send "FLAT" for DM and my assistant go sort you sharp sharp, any language.</div>
+        <div style="font-size:12px;color:#6B7280;margin-top:6px">Price shown from catalogue: <s>₦12,500</s> <span class="price">₦10,650</span></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:10px;display:flex;align-items:center;gap:10px;padding:12px">
+      <div style="width:40px;height:40px;border-radius:10px;background:#FFEDD5;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div class="grow"><div style="font-weight:600">Friday · 8:15pm</div><div style="font-size:12px;color:#15803D;font-weight:600">★ Your followers' peak time</div></div>
+      <span style="display:flex;gap:4px"><span class="chip ch-ig">IG</span><span class="chip ch-fb">FB</span></span>
+    </div>
+    <button class="btn pri" style="width:100%;margin-top:12px">Schedule for Friday 8:15pm</button>
+    <div class="sec">Coming up</div>
+    <div class="panel list" style="padding:2px 14px">
+      <div class="it"><div class="grow"><div class="a">Sunday · 6:30pm</div><div class="b2">New sandals in stock · Facebook</div></div><span class="badge gray">Scheduled</span></div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="scroll" data-step="2">
+    <div class="h" style="font-size:20px;margin:2px 0 10px">What your posts did</div>
+    <div class="panel">
+      <div class="post"><div class="pimg" style="background:#FDF2E9" data-shoe="#92400E|flat"></div><div class="grow"><div style="font-weight:600;font-size:13.5px">Friday flats deal</div><div style="font-size:12px;color:#6B7280">Fri 8:15pm · Instagram + Facebook</div></div><span class="badge ok">Top post</span></div>
+      <div class="met"><div><b>4.8k</b><span>Reach</span></div><div><b>212</b><span>DMs</span></div><div><b>31</b><span>Orders</span></div><div><b style="color:#C2410C">₦330k</b><span>Verified</span></div></div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <div class="post"><div class="pimg" style="background:#E0E7FF" data-shoe="#92400E|sneaker"></div><div class="grow"><div style="font-weight:600;font-size:13.5px">Sneakers restock</div><div style="font-size:12px;color:#6B7280">Tue 11:02am · Facebook</div></div><span class="badge gray">Low</span></div>
+      <div class="met"><div><b>1.1k</b><span>Reach</span></div><div><b>19</b><span>DMs</span></div><div><b>2</b><span>Orders</span></div><div><b>₦42k</b><span>Verified</span></div></div>
+    </div>
+    <div class="sec">Business insight</div>
+    <div class="panel" style="background:#111827;color:#fff;border:0">
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#FDBA74">WHAT SELLS</div>
+      <div style="font-size:14px;margin-top:6px;line-height:1.5">Posts at your peak time with a clear price bring <b>10× more DMs</b>. Flats are trending with buyers in Kano and Kaduna.</div>
+      <div style="margin-top:10px;font-size:12px;color:#D1D5DB">Buyers by language this month</div>
+      <div style="display:grid;grid-template-columns:62px 1fr 34px;gap:6px 8px;align-items:center;font-size:12px;margin-top:6px">
+        <span>Pidgin</span><div class="bar" style="background:#374151"><i style="width:38%;background:#FDBA74"></i></div><span>38%</span>
+        <span>Hausa</span><div class="bar" style="background:#374151"><i style="width:27%;background:#FDBA74"></i></div><span>27%</span>
+        <span>English</span><div class="bar" style="background:#374151"><i style="width:18%;background:#FDBA74"></i></div><span>18%</span>
+        <span>Yoruba</span><div class="bar" style="background:#374151"><i style="width:10%;background:#FDBA74"></i></div><span>10%</span>
+        <span>Igbo</span><div class="bar" style="background:#374151"><i style="width:7%;background:#FDBA74"></i></div><span>7%</span>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#9CA3AF;margin-top:8px">Demo figures for illustration.</div>
+  </div>
+  </div>
+  <div class="tabs">
+    <a href="dashboard.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Home</a>
+    <a href="dashboard.html?step=2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Catalogue</a>
+    <a href="dashboard.html?step=3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2l1 4h10l1-4M4 6h16l-2 14H6z"/></svg>Orders</a>
+    <a class="on" href="posts.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Posts</a>
+    <a href="copilot.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Inbox</a>
+  </div>
+</div></div>
+<script>
+window.CAPS=["AI learns when your Facebook and Instagram followers are online","Schedule posts and Friday deals for the peak time","See which posts bring buyers: business insight"];
+(function(){
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], hrs=['6a','9a','12p','3p','6p','8p','10p','12a'];
+  const base=[[1,1,3,1,2,3,2,1],[1,1,3,1,2,3,2,1],[1,1,3,1,2,3,3,1],[1,1,3,1,2,3,3,1],[1,1,3,2,3,5,5,2],[1,2,2,2,3,4,3,2],[1,2,2,2,4,4,3,1]];
+  const col=['#FFF7F0','#FFE4CF','#FDBA8C','#F97316','#C2410C','#9A3412'];
+  let h='<span></span>'+hrs.map(x=>'<span style="text-align:center">'+x+'</span>').join('');
+  days.forEach((d,i)=>{h+='<span style="display:flex;align-items:center">'+d+'</span>'+base[i].map(v=>'<span class="c" style="background:'+col[v]+'"></span>').join('');});
+  document.getElementById('heat').innerHTML=h;
+})();
+</script>
+<script src="assets/step.js"></script>
+<script src="assets/shoe.js"></script>
+</body>
+</html>
