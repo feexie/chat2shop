@@ -45,7 +45,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-08 Promo.** Set one discount per category with start and end time; show active and scheduled promos; deal price shown in the catalogue.
   - Accept: cannot create two overlapping promos for one category; deal price matches `dealPriceKobo`; expired promos stop showing.
 
-- [ ] **D-09 Orders list.** Table of orders with status badges and filters (status, date, channel), using seed data until Phase 3.
+- [x] **D-09 Orders list.** Table of orders with status badges and filters (status, date, channel), using seed data until Phase 3.
   - Accept: matches the prototype's look; empty state; phone-width layout scrolls cleanly.
 
 - [ ] **D-10 Settings.** Reply mode (draft or auto, default draft), business hours, delivery note, low-stock threshold, and placeholders for channel and payment connections (status only).

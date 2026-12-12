@@ -9,7 +9,7 @@ web/
   app/            # routes (App Router): / landing, /login, /auth/confirm,
                   #   /onboarding, /dashboard (layout with nav), /dashboard/categories,
                   #   /dashboard/products (catalogue), /dashboard/products/new,
-                  #   /dashboard/orders, /dashboard/promos
+                  #   /dashboard/orders, /dashboard/promos, /dashboard/settings
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
@@ -80,6 +80,20 @@ Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-
 - "Flagged" means an `unconfirmed_claim` alert on an order that is not paid. Badges come from `orderBadge` in `lib/orders.ts`, and Paid always wins.
 - Dates count in Nigeria days (`lib/time.ts`).
 - Until Phase 3, `supabase/seed.sql` has 8 demo orders for the demo vendor. `supabase/tests/demo_orders_add.sql` adds 8 to your own shop, and `demo_orders_remove.sql` takes them out again.
+
+## Settings
+
+`/dashboard/settings` (D-10) saves reply mode, business hours, delivery note and low-stock threshold.
+- These four columns are the only ones `updateSettings` writes, and RLS `vendors_update_own` limits it to the vendor's own row.
+- New vendors get `reply_mode = 'draft'` from the column default; onboarding never sets it, and a test checks that.
+- The business hours format is described in `lib/settings.ts`. Connections show status only, read from `channel_accounts` and `gateway_accounts`.
+
+## Forms with server actions (React 19)
+
+React resets a form after its action runs, and the reset puts each `<select>` (and any changed radio or checkbox) back to how it was mounted.
+- Forms that must keep values after an error remount after each submission, with `key` = a counter kept in the action state.
+- Keep the counter in the action state, not a separate `useState`. A separate setter fires early, with the old values.
+- See `settings-form.tsx`, `promo-forms.tsx` and `product-form.tsx`. Each has a test that a failed save keeps the chosen values.
 
 ## Money
 

@@ -24,7 +24,11 @@ insert into public.vendors (
   'b0000000-0000-4000-8000-000000000001',
   'a0000000-0000-4000-8000-000000000001',
   'Amaka Couture', 'Abuja', '2348000000000', 'draft',
-  '{"mon_sat": "09:00-19:00", "sun": "closed"}',
+  -- Business hours format: see web/lib/settings.ts (null = closed that day).
+  '{"mon": {"open": "09:00", "close": "19:00"}, "tue": {"open": "09:00", "close": "19:00"},
+    "wed": {"open": "09:00", "close": "19:00"}, "thu": {"open": "09:00", "close": "19:00"},
+    "fri": {"open": "09:00", "close": "19:00"}, "sat": {"open": "09:00", "close": "19:00"},
+    "sun": null}',
   'Delivery within Abuja in 1 to 2 days. Other states 3 to 5 days by courier.',
   2, now(), '2'
 ) on conflict (id) do nothing;

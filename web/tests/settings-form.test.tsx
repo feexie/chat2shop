@@ -1,0 +1,82 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { SettingsState } from "../app/dashboard/settings/actions";
+
+const { updateSettings } = vi.hoisted(() => ({
+  updateSettings: vi.fn<(prev: SettingsState, data: FormData) => Promise<SettingsState>>(),
+}));
+vi.mock("../app/dashboard/settings/actions", () => ({ updateSettings }));
+
+import { SettingsForm } from "../app/dashboard/settings/settings-form";
+import { readSettingsForm, settingsFromRow, validateSettings } from "../lib/settings";
+
+afterEach(() => {
+  cleanup();
+  updateSettings.mockReset();
+});
+
+// Behaves like the real action: validate, then return the values.
+function realisticAction() {
+  updateSettings.mockImplementation(async (_prev, data) => {
+    const values = readSettingsForm(data);
+    const result = validateSettings(values);
+    return result.ok ? { ok: true, values } : { errors: result.errors, values };
+  });
+}
+const fresh = settingsFromRow({ reply_mode: "draft", business_hours: null, delivery_note: null, low_stock_threshold: 2 });
+const radio = (name: RegExp) => screen.getByRole("radio", { name }) as HTMLInputElement;
+const box = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+async function save() {
+  await act(async () => {
+    fireEvent.submit(screen.getByRole("button", { name: "Save settings" }).closest("form")!);
+  });
+}
+
+test("a new vendor sees Draft selected, suggested hours marked not saved, and threshold 2", () => {
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  expect(radio(/Draft/).checked).toBe(true);
+  expect(radio(/Auto/).checked).toBe(false);
+  expect(screen.getByText("Suggested hours below. Not saved yet.")).toBeDefined();
+  expect(box("Monday").checked).toBe(true);
+  expect(box("Sunday").checked).toBe(false);
+  expect(field("Low-stock alert").value).toBe("2");
+});
+
+test("after saving, the form shows the saved values (React's form reset doesn't undo them)", async () => {
+  realisticAction();
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  fireEvent.click(radio(/Auto/));
+  fireEvent.click(box("Saturday"));
+  fireEvent.click(box("Sunday"));
+  fireEvent.change(field("Sunday opens"), { target: { value: "12:00" } });
+  fireEvent.change(field("Sunday closes"), { target: { value: "16:00" } });
+  fireEvent.change(field("Delivery note"), { target: { value: "Kano same day." } });
+  fireEvent.change(field("Low-stock alert"), { target: { value: "5" } });
+  await save();
+  expect(screen.getByText("Settings saved.")).toBeDefined();
+  expect(screen.queryByText("Suggested hours below. Not saved yet.")).toBeNull();
+  expect(radio(/Auto/).checked).toBe(true);
+  expect(box("Saturday").checked).toBe(false);
+  expect(box("Sunday").checked).toBe(true);
+  expect(field("Sunday opens").value).toBe("12:00");
+  expect(field("Delivery note").value).toBe("Kano same day.");
+  expect(field("Low-stock alert").value).toBe("5");
+});
+
+test("errors are shown by their fields and everything typed stays", async () => {
+  realisticAction();
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  fireEvent.click(radio(/Auto/));
+  fireEvent.click(box("Sunday"));
+  fireEvent.change(field("Monday closes"), { target: { value: "08:00" } });
+  fireEvent.change(field("Low-stock alert"), { target: { value: "many" } });
+  await save();
+  expect(screen.getByText("On Monday, closing time must be after opening time.")).toBeDefined();
+  expect(screen.getByText("Enter a whole number from 0 to 1000.")).toBeDefined();
+  expect(screen.getByText("Some settings need fixing. See the messages above.")).toBeDefined();
+  expect(radio(/Auto/).checked).toBe(true);
+  expect(box("Sunday").checked).toBe(true);
+  expect(field("Monday closes").value).toBe("08:00");
+  expect(field("Low-stock alert").value).toBe("many");
+});
