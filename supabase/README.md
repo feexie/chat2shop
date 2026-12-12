@@ -58,6 +58,22 @@ It also checks that B still sees its own data (14) and that someone not signed i
 - `products.search` is a full-text vector over name, category, colours and description. It is kept current by triggers, including when a category is renamed. `pg_trgm` indexes the product name for fuzzy matches.
 - Deleting a user in Supabase Auth deletes their vendor row and all their data.
 
+## Sign-in emails (D-04)
+
+The dashboard signs vendors in with an email magic link.
+
+**URL configuration** (Authentication → URL Configuration): Site URL `http://localhost:3000` and Redirect URL `http://localhost:3000/**` (done). At D-11, add the Vercel URL the same way.
+
+**Email templates (recommended).** Supabase's default email works, but only if the link is opened in the same browser that asked for it. Vendors often ask on a laptop and open the email on their phone. To make that work, in Authentication → Emails → Templates, change the link in both **Magic link** and **Confirm sign up** (a brand-new user gets Confirm sign up) to:
+
+```html
+<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Sign in to Chat2Shop</a>
+```
+
+`web/app/auth/confirm/route.ts` handles both link styles. Docs: https://supabase.com/docs/guides/auth/server-side/email-based-auth-with-pkce-flow-for-ssr
+
+**Built-in email limits.** Until custom SMTP is set up, Supabase sends sign-in emails only to members of your Supabase organisation (Team tab), at most 2 an hour for the whole project. Other addresses get "We cannot send sign-in emails to this address yet". Pilot vendors need custom SMTP. Docs: https://supabase.com/docs/guides/auth/auth-smtp
+
 ## Later migrations
 
 Add a new numbered file (`002_<what>.sql`) and apply it the same way. Never edit `001_init.sql` after it has run on a real project.

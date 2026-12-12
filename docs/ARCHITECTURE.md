@@ -98,7 +98,7 @@ Order states: `held → awaiting_payment → paid`, or `held/awaiting_payment �
 
 One function per side, with tests:
 
-- `web/lib/money.ts` and `api/app/money.py`: `format_naira(kobo) -> "₦24,000"`, `deal_price_kobo(price_kobo, discount_pct)` (round to the nearest ₦50, halves up; for prices of ₦2,500 or less, fall back to the nearest ₦1 or kobo so a deal is never free and never at or above the original price; full rule in the comment in `web/lib/money.ts`). Both must give identical results for the same inputs; a test fixture file `docs/money_cases.json` holds shared cases.
+- `web/lib/money.ts` and `api/app/money.py`: `format_naira(kobo) -> "₦24,000"`, `deal_price_kobo(price_kobo, discount_pct)` (round down to a multiple of ₦50, so the buyer never pays more than the advertised discount; if that gives ₦0, round down to ₦1, then to the kobo, with a minimum of 1 kobo, so a deal is never free; full rule in the comment in `web/lib/money.ts`). Both must give identical results for the same inputs; a test fixture file `docs/money_cases.json` holds shared cases.
 
 ## 6. API endpoints (`api/`)
 

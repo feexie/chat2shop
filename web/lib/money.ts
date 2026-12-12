@@ -39,11 +39,10 @@ export function formatNaira(kobo: number): string {
   return `${sign}₦${grouped}${koboPart}`;
 }
 
-// Round numerator / denominator to the nearest multiple of `step`, with
-// halves going up. All values are positive BigInts, so this is exact.
-function roundHalfUp(numerator: bigint, denominator: bigint, step: bigint): bigint {
-  const unit = denominator * step;
-  return ((numerator * 2n + unit) / (unit * 2n)) * step;
+// Round numerator / denominator down to a multiple of `step`. All values
+// are positive BigInts, so this is exact (BigInt division truncates).
+function roundDown(numerator: bigint, denominator: bigint, step: bigint): bigint {
+  return (numerator / (denominator * step)) * step;
 }
 
 /**
@@ -51,15 +50,17 @@ function roundHalfUp(numerator: bigint, denominator: bigint, step: bigint): bigi
  *
  * Rounding rule (keep identical to api/app/money.py):
  * 1. The exact price is priceKobo * (100 - discountPct) / 100.
- * 2. Round it to the nearest ₦50 (5,000 kobo); exact halves round up.
+ * 2. Round it DOWN to a multiple of ₦50 (5,000 kobo), so the buyer never
+ *    pays more than the advertised discount.
  *    Example: ₦24,000 at 15% off is ₦20,400 exactly, so it stays ₦20,400.
- *    ₦12,345 at 10% off is ₦11,110.50, which rounds to ₦11,100.
- * 3. A deal price must be above ₦0 and below the original price. If the
- *    ₦50 rounding breaks that, use the nearest ₦1 instead. If that still
- *    breaks it, use the nearest kobo, kept between 1 kobo and the original.
- *    This only happens for prices of ₦2,500 or less: ₦1,000 at 1% off is
- *    ₦990, which would round up to the full ₦1,000, so it stays ₦990.
- *    Above ₦2,500, 1% is more than ₦25, so the ₦50 rounding always works.
+ *    ₦12,345 at 10% off is ₦11,110.50, which becomes ₦11,100.
+ *    ₦1,250 at 10% off is ₦1,125, which becomes ₦1,100.
+ * 3. A deal price is never free. If rounding down to ₦50 gives ₦0 (only
+ *    when the exact deal price is under ₦50), round down to ₦1 instead. If
+ *    that is still ₦0, round down to the kobo, with a minimum of 1 kobo.
+ *    Example: ₦20 at 50% off is ₦10, which stays ₦10.
+ *    Rounding down never reaches the original price, because any discount
+ *    of 1% or more puts the exact price below it (the 1-kobo minimum aside).
  *
  * A discount of 0 means no promo and returns the price unchanged.
  * Discounts must be whole numbers from 0 to 90; anything else throws.
@@ -80,16 +81,12 @@ export function dealPriceKobo(priceKobo: number, discountPct: number): number {
   }
   if (discountPct === 0 || priceKobo === 0) return priceKobo;
 
-  const price = BigInt(priceKobo);
-  const numerator = price * BigInt(100 - discountPct);
+  const numerator = BigInt(priceKobo) * BigInt(100 - discountPct);
   const denominator = 100n;
 
-  for (const step of [5000n, 100n]) {
-    const rounded = roundHalfUp(numerator, denominator, step);
-    if (rounded > 0n && rounded < price) return Number(rounded);
+  for (const step of [5000n, 100n, 1n]) {
+    const rounded = roundDown(numerator, denominator, step);
+    if (rounded > 0n) return Number(rounded);
   }
-
-  const toKobo = roundHalfUp(numerator, denominator, 1n);
-  const clamped = toKobo < 1n ? 1n : toKobo > price ? price : toKobo;
-  return Number(clamped);
+  return 1;
 }

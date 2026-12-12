@@ -56,10 +56,21 @@ describe("dealPriceKobo properties", () => {
     }
   });
 
-  test("above ₦2,500 (where 1% is more than ₦25), the result is always a multiple of ₦50", () => {
-    for (const price of [250100, 300000, 1234500, 2400000, 7999900, 5000000000]) {
+  test("from ₦500 up (90% off still leaves ₦50), the result is always a multiple of ₦50", () => {
+    for (const price of [50000, 99900, 100000, 250000, 1234500, 2400000, 7999900, 5000000000]) {
       for (let pct = 1; pct <= 90; pct++) {
         expect(dealPriceKobo(price, pct) % 5000).toBe(0);
+      }
+    }
+  });
+
+  test("never above the exact discounted price, and less than ₦50 below it", () => {
+    for (const price of prices.filter((p) => p >= 100)) {
+      for (let pct = 1; pct <= 90; pct++) {
+        const deal = BigInt(dealPriceKobo(price, pct)) * 100n;
+        const exact = BigInt(price) * BigInt(100 - pct); // exact price x 100
+        expect(deal <= exact).toBe(true);
+        expect(exact - deal < 5000n * 100n).toBe(true);
       }
     }
   });

@@ -6,11 +6,14 @@ Next.js (App Router, TypeScript strict, Tailwind CSS 4) dashboard where vendors 
 
 ```
 web/
-  app/            # routes (App Router): / landing, /login (placeholder until D-04)
-  components/     # shared UI (added as needed)
+  app/            # routes (App Router): / landing, /login, /auth/confirm,
+                  #   /onboarding, /dashboard
+  components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
   vitest.config.mts
+  proxy.ts        # refreshes the Supabase session; signed-out visitors to
+                  #   /dashboard or /onboarding go to /login
   AGENTS.md       # written by Next.js itself; keep it committed
 ```
 
@@ -25,6 +28,16 @@ Colours and font are set once in `app/globals.css` (Tailwind `@theme`) and `app/
 | `accent` | `#0F766E` (teal) | `text-accent`, `bg-accent` |
 | `ink` | `#111827` | `text-ink` |
 | `cream` | `#FBFAF7` | `bg-cream` |
+
+## Sign-in
+
+Supabase email magic link (`@supabase/ssr`, cookie sessions):
+
+1. `/login` sends the link (`app/login/actions.ts`).
+2. The link opens `/auth/confirm`, which starts the session and goes to `/dashboard`, or to the page the vendor first asked for.
+3. `/dashboard` sends anyone without a vendor row to `/onboarding`. There they give a business name, WhatsApp number (stored as `234XXXXXXXXXX`), city and NDPA consent (`consent_at`).
+
+Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-level security protects the data itself. To protect a new section, add its path to `PROTECTED_PREFIXES` in `lib/routes.ts`. Email template and sending limits: see `supabase/README.md`.
 
 ## Money
 
@@ -44,7 +57,7 @@ npm run lint
 npm run build        # production build
 ```
 
-Environment variables: copy the root `.env.example` to `web/.env.local` and fill in the `NEXT_PUBLIC_*` values once Supabase is set up (D-02). Never put `SUPABASE_SERVICE_ROLE_KEY` in `web/`. The app runs without any variables until then.
+Environment variables: copy the root `.env.example` to `web/.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`). They are required: without them every page errors with "Supabase is not configured". `npm test` does not need them. Never put `SUPABASE_SERVICE_ROLE_KEY` in `web/`.
 
 ## Deploy to Vercel (free Hobby plan)
 
