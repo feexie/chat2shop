@@ -41,6 +41,13 @@ Sign-up is invite-only (`shouldCreateUser: false`): see "Inviting a vendor" in `
 
 Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-level security protects the data itself. To protect a new section, add its path to `PROTECTED_PREFIXES` in `lib/routes.ts`. Email template and sending limits: see `supabase/README.md`.
 
+## Request-time data (Cache Components)
+
+`cacheComponents` and Partial Prefetching are on, so anything that reads cookies, the clock or random values must stay out of prerendering:
+- Every server-side Supabase call goes through `createClient()` in `lib/supabase/server.ts`, which starts with `await io()`. supabase-js reads `Date.now()` when it checks the session. Never create a server client anywhere else; `tests/supabase-server-io.test.ts` enforces both.
+- Pages read the session inside `<Suspense>`.
+- `next build` and the unit tests can't see Next's prerender validation, because it only runs for real browser page loads in `next dev`. After changing a page, open it signed in during `npm run dev`, then run `npm run check:dev-log` (or `-- --since HH:MM:SS` to skip older lines; times count from when dev started).
+
 ## Product photos
 
 `/dashboard/products/new` (D-06) resizes the photo in the browser (`lib/image-resize.ts`) to at most 1600 px as a JPEG, plus a 400 px thumbnail for lists. It uploads both straight to the Storage bucket `product-photos` with the browser Supabase client, then the server action saves the product.
@@ -64,6 +71,7 @@ npm test             # Vitest, runs once
 npm run test:watch   # Vitest in watch mode
 npm run lint
 npm run build        # production build
+npm run check:dev-log  # while `npm run dev` runs: fail on prerender errors it logged
 ```
 
 Environment variables: copy the root `.env.example` to `web/.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the project's publishable key, `sb_publishable_...`). They are required: without them every page errors with "Supabase is not configured". `npm test` does not need them. Never put `SUPABASE_SERVICE_ROLE_KEY` in `web/`.
