@@ -28,24 +28,31 @@ export function NewPromoForm({
   /** Now, as a datetime-local value in Nigeria time. */
   defaultStart: string;
 }) {
-  // A new key after each save resets the form to empty.
-  const [formKey, setFormKey] = useState(0);
-  const [state, action] = useActionState<PromoFormState, FormData>(async (prev, formData) => {
-    const result = await createPromo(prev, formData);
-    if (result.ok) setFormKey((key) => key + 1);
-    return result;
-  }, {});
+  // A new key after each save resets the form to empty. The count is part of
+  // the action state, so the remount and the new state arrive together.
+  const [state, action] = useActionState<PromoFormState & { saves: number }, FormData>(
+    async (prev, formData) => {
+      const result = await createPromo(prev, formData);
+      return { ...result, saves: prev.saves + (result.ok ? 1 : 0) };
+    },
+    { saves: 0 },
+  );
   const values = state.values;
   const err = state.errors ?? {};
   const describedBy = (id: string, hint: boolean) =>
     err[id as keyof typeof err] ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
   return (
-    <form key={formKey} action={action} className="flex flex-col gap-4" noValidate>
+    <form key={state.saves} action={action} className="flex flex-col gap-4" noValidate>
       <h2 className="text-lg font-bold">New promo</h2>
       {state.ok && <FormMessage tone="info">Promo saved.</FormMessage>}
       <Field id="categoryId" label="Category" error={err.categoryId}>
+        {/* React 19 resets a form after its action runs, and that reset puts a
+            <select> back to the option it was mounted with, not to a changed
+            defaultValue. So the select remounts for each category sent back:
+            after any error (overlap included) the chosen category stays. */}
         <select
+          key={values?.categoryId ?? ""}
           id="categoryId"
           name="categoryId"
           defaultValue={values?.categoryId ?? ""}

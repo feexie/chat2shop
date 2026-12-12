@@ -76,42 +76,49 @@ export function ProductForm({
     }
   }
 
-  const [state, formAction] = useActionState<ProductFormState, FormData>(
-    async (prev, formData) => {
-      const paths = photo ? photoPaths(vendorId, photo.id) : null;
-      formData.set("photoPath", paths?.photo ?? "");
-      const input = readProductForm(formData);
-      const values = formValues(input);
+  async function submitProduct(prev: ProductFormState, formData: FormData): Promise<ProductFormState> {
+    const paths = photo ? photoPaths(vendorId, photo.id) : null;
+    formData.set("photoPath", paths?.photo ?? "");
+    const input = readProductForm(formData);
+    const values = formValues(input);
 
-      // Check the form first, so a bad form never uploads a photo.
-      const check = validateProduct(input, vendorId);
-      if (!check.ok || !photo || !paths) {
-        return { errors: check.ok ? { photoPath: "Add a photo of the product." } : check.errors, values };
-      }
+    // Check the form first, so a bad form never uploads a photo.
+    const check = validateProduct(input, vendorId);
+    if (!check.ok || !photo || !paths) {
+      return { errors: check.ok ? { photoPath: "Add a photo of the product." } : check.errors, values };
+    }
 
-      // Upload straight to Storage. Policies only allow this vendor's folder.
-      // Docs: https://supabase.com/docs/reference/javascript/storage-from-upload
-      const storage = createClient().storage.from(PHOTO_BUCKET);
-      const options = { contentType: "image/jpeg", cacheControl: "31536000", upsert: false };
-      const [mainUpload, thumbUpload] = await Promise.all([
-        storage.upload(paths.photo, photo.main, options),
-        storage.upload(paths.thumb, photo.thumb, options),
-      ]);
-      if (mainUpload.error || thumbUpload.error) {
-        await storage.remove([paths.photo, paths.thumb]);
-        return {
-          errors: {},
-          formError: "We could not upload the photo. Check your connection and try again.",
-          values,
-        };
-      }
-
-      // On success the server redirects; we only get here if saving failed.
-      const result = await createProduct(prev, formData);
+    // Upload straight to Storage. Policies only allow this vendor's folder.
+    // Docs: https://supabase.com/docs/reference/javascript/storage-from-upload
+    const storage = createClient().storage.from(PHOTO_BUCKET);
+    const options = { contentType: "image/jpeg", cacheControl: "31536000", upsert: false };
+    const [mainUpload, thumbUpload] = await Promise.all([
+      storage.upload(paths.photo, photo.main, options),
+      storage.upload(paths.thumb, photo.thumb, options),
+    ]);
+    if (mainUpload.error || thumbUpload.error) {
       await storage.remove([paths.photo, paths.thumb]);
-      return result;
-    },
-    initialState,
+      return {
+        errors: {},
+        formError: "We could not upload the photo. Check your connection and try again.",
+        values,
+      };
+    }
+
+    // On success the server redirects; we only get here if saving failed.
+    const result = await createProduct(prev, formData);
+    await storage.remove([paths.photo, paths.thumb]);
+    return result;
+  }
+
+  // React 19 resets a form after its action runs, and that reset puts each
+  // <select> back to the option it was mounted with. The form remounts after
+  // every submission (key = count, part of the same state, so the remount and
+  // the returned values arrive together), so after an error the chosen
+  // category and status stay.
+  const [state, formAction] = useActionState<ProductFormState & { submission: number }, FormData>(
+    async (prev, formData) => ({ ...(await submitProduct(prev, formData)), submission: prev.submission + 1 }),
+    { ...initialState, submission: 0 },
   );
 
   const errors = state.errors;
@@ -119,7 +126,7 @@ export function ProductForm({
   const photoMessage = photoError ?? errors.photoPath;
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form key={state.submission} action={formAction} className="flex flex-col gap-5" noValidate>
       {state.formError && <FormMessage tone="error">{state.formError}</FormMessage>}
 
       <div className="flex flex-col gap-2">

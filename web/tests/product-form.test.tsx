@@ -54,3 +54,25 @@ describe("ProductForm", () => {
     expect(screen.getByText(/not a photo/)).toBeDefined();
   });
 });
+
+test("after an error (price 24k), the chosen category and status stay (React resets forms after an action)", async () => {
+  const three = [
+    { id: "c0000000-0000-4000-8000-000000000001", name: "10kva Inverter" },
+    { id: "c0000000-0000-4000-8000-000000000002", name: "2kva" },
+    { id: "c0000000-0000-4000-8000-000000000003", name: "5kva Inverter" },
+  ];
+  const { container } = render(<ProductForm vendorId="b0000000-0000-4000-8000-000000000001" categories={three} />);
+  const select = (label: string) => screen.getByLabelText(label) as HTMLSelectElement;
+  fireEvent.change(select("Category"), { target: { value: three[1].id } });
+  fireEvent.change(select("Status"), { target: { value: "hidden" } });
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "2kva inverter" } });
+  fireEvent.change(screen.getByLabelText("Price"), { target: { value: "24k" } });
+  await act(async () => {
+    fireEvent.submit(container.querySelector("form")!);
+  });
+  expect(await screen.findByText(/Enter the price in naira/)).toBeDefined();
+  expect(select("Category").value).toBe(three[1].id);
+  expect(select("Status").value).toBe("hidden");
+  expect((screen.getByLabelText("Price") as HTMLInputElement).value).toBe("24k");
+  expect(upload).not.toHaveBeenCalled();
+});
