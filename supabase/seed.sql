@@ -73,3 +73,56 @@ insert into public.products (
    'Flat leather sandals with ankle strap.',
    1200000, '{39,40,41,42,43,44}', '{black}', 7, 'hidden')
 on conflict (id) do nothing;
+
+-- Demo buyers and orders for the orders list (task D-09), until real orders
+-- arrive in Phase 3. Names are sample data from the prototype; channel ids
+-- are fake ("seed-…"), not phone numbers. Times are relative to when the seed
+-- runs, so the date filters have something to show.
+-- Amounts are integer kobo and follow the order rule:
+-- amount_kobo = dealPriceKobo(unit_price_kobo, discount_pct) × qty.
+insert into public.buyers (id, vendor_id, channel, channel_user_id, display_name) values
+  ('e1000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'whatsapp',  'seed-musa',  'Musa'),
+  ('e1000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 'instagram', 'seed-tolu',  'Tolu B.'),
+  ('e1000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'instagram', 'seed-amina', 'Amina'),
+  ('e1000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', 'messenger', 'seed-emeka', 'Emeka'),
+  ('e1000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000001', 'whatsapp',  'seed-ngozi', 'Ngozi C.')
+on conflict (id) do nothing;
+
+insert into public.orders (
+  id, vendor_id, buyer_id, product_id, size, colour, qty, unit_price_kobo, discount_pct, amount_kobo,
+  status, hold_expires_at, gateway, gateway_reference, paid_at, created_at
+) values
+  -- Paid: 2 × Red Block Heel Shoe at ₦18,500.
+  ('e2000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001',
+   'd0000000-0000-4000-8000-000000000007', '42', 'red', 2, 1850000, 0, 3700000,
+   'paid', null, 'opay', 'DEMO-REF-0001', now() - interval '110 minutes', now() - interval '2 hours'),
+  -- Held, 20 minutes left when the seed ran.
+  ('e2000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000003',
+   'd0000000-0000-4000-8000-000000000001', '14', 'navy', 1, 2800000, 0, 2800000,
+   'held', now() + interval '20 minutes', null, null, null, now() - interval '10 minutes'),
+  -- Awaiting payment, and the buyer claimed to have paid (flagged by the alert below).
+  ('e2000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000004',
+   'd0000000-0000-4000-8000-000000000004', 'M', null, 1, 2400000, 0, 2400000,
+   'awaiting_payment', now() + interval '30 minutes', 'opay', 'DEMO-REF-0003', null, now() - interval '3 hours'),
+  ('e2000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000002',
+   'd0000000-0000-4000-8000-000000000002', '12', 'blue', 1, 3500000, 0, 3500000,
+   'paid', null, 'opay', 'DEMO-REF-0004', now() - interval '1 day', now() - interval '1 day 20 minutes'),
+  ('e2000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000005',
+   'd0000000-0000-4000-8000-000000000005', 'L', null, 1, 2250000, 0, 2250000,
+   'paid', null, 'opay', 'DEMO-REF-0005', now() - interval '5 days', now() - interval '5 days 15 minutes'),
+  ('e2000000-0000-4000-8000-000000000006', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001',
+   'd0000000-0000-4000-8000-000000000003', '12', null, 1, 3100000, 0, 3100000,
+   'expired', now() - interval '8 days', null, null, null, now() - interval '8 days 30 minutes'),
+  ('e2000000-0000-4000-8000-000000000007', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000002',
+   'd0000000-0000-4000-8000-000000000007', '40', null, 1, 1850000, 0, 1850000,
+   'cancelled', null, null, null, null, now() - interval '20 days'),
+  -- Paid during a 10% promo: dealPriceKobo(2800000, 10) = 2520000.
+  ('e2000000-0000-4000-8000-000000000008', 'b0000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000003',
+   'd0000000-0000-4000-8000-000000000001', '12', 'navy', 1, 2800000, 10, 2520000,
+   'paid', null, 'opay', 'DEMO-REF-0008', now() - interval '40 days', now() - interval '40 days 10 minutes')
+on conflict (id) do nothing;
+
+insert into public.alerts (id, vendor_id, kind, order_id) values
+  ('e3000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'unconfirmed_claim',
+   'e2000000-0000-4000-8000-000000000003')
+on conflict (id) do nothing;

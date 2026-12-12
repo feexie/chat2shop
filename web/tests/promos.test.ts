@@ -1,12 +1,6 @@
 import { describe, expect, test } from "vitest";
-import {
-  formatLagos,
-  overlapMessage,
-  parseLagosInput,
-  promoState,
-  toLagosInput,
-  validatePromo,
-} from "../lib/promos";
+import { overlapMessage, promoState, validatePromo } from "../lib/promos";
+import { formatLagos, parseLagosInput, startOfLagosDay, toLagosInput } from "../lib/time";
 
 const CAT = "c0000000-0000-4000-8000-000000000001";
 // Sat 12 Dec 2026, 12:00:30 in Nigeria (11:00:30 UTC).
@@ -33,6 +27,13 @@ describe("Nigeria time inputs", () => {
     expect(formatLagos(new Date("2026-12-12T09:00:00Z"), NOW)).toBe("Sat 12 Dec, 10:00");
     expect(formatLagos(new Date("2026-12-31T23:30:00Z"), NOW)).toBe("Fri 1 Jan 2027, 00:30");
   });
+});
+
+test("startOfLagosDay", () => {
+  expect(startOfLagosDay(NOW).toISOString()).toBe("2026-12-11T23:00:00.000Z");
+  expect(startOfLagosDay(NOW, 6).toISOString()).toBe("2026-12-05T23:00:00.000Z");
+  // 00:30 in Lagos is still the previous day in UTC.
+  expect(startOfLagosDay(new Date("2026-12-12T23:30:00Z")).toISOString()).toBe("2026-12-12T23:00:00.000Z");
 });
 
 describe("promoState (expired promos stop showing)", () => {

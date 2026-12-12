@@ -7,9 +7,10 @@ supabase/
   migrations/001_init.sql   # all tables, indexes, triggers, grants and row-level security
   migrations/002_consent_version.sql  # vendors.consent_version (which data notice was agreed to)
   migrations/003_product_photos.sql   # Storage bucket product-photos and its upload policies
-  seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products
+  seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products, 5 buyers, 8 orders
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
   tests/catalogue_load_add.sql / catalogue_load_remove.sql  # 50 test products in your shop, and removing them
+  tests/demo_orders_add.sql / demo_orders_remove.sql        # 8 demo orders in your shop, and removing them
 ```
 
 ## Apply to your Supabase project (SQL Editor, no install needed)

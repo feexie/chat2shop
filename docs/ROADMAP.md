@@ -42,7 +42,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-07 Catalogue.** Grid of products with photo, name, price, deal price (if a promo is active), stock; search by name; filter by category and status; quick edit of price and stock from the grid.
   - Accept: 50 products load fast; quick edit saves; sold-out shown when stock is 0.
 
-- [ ] **D-08 Promo.** Set one discount per category with start and end time; show active and scheduled promos; deal price shown in the catalogue.
+- [x] **D-08 Promo.** Set one discount per category with start and end time; show active and scheduled promos; deal price shown in the catalogue.
   - Accept: cannot create two overlapping promos for one category; deal price matches `dealPriceKobo`; expired promos stop showing.
 
 - [ ] **D-09 Orders list.** Table of orders with status badges and filters (status, date, channel), using seed data until Phase 3.

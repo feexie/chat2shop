@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireVendor } from "@/lib/auth";
 import { listCategories } from "@/lib/categories";
 import { listCurrentPromos } from "@/lib/promo-list";
-import { formatLagos, promoState, toLagosInput } from "@/lib/promos";
+import { promoState } from "@/lib/promos";
+import { formatLagos, toLagosInput } from "@/lib/time";
 import { NewPromoForm, PromoList, type PromoView } from "./promo-forms";
 
 export default function PromosPage() {

@@ -9,7 +9,7 @@ web/
   app/            # routes (App Router): / landing, /login, /auth/confirm,
                   #   /onboarding, /dashboard (layout with nav), /dashboard/categories,
                   #   /dashboard/products (catalogue), /dashboard/products/new,
-                  #   /dashboard/promos
+                  #   /dashboard/orders, /dashboard/promos
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
@@ -72,6 +72,14 @@ Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-
 - A promo runs while `starts_at <= now < ends_at`, the same half-open range as the database constraint `promos_no_overlap`. Back-to-back promos are allowed.
 - Saving checks for an overlap first, to name the clashing promo. The constraint (error 23P01) still decides if two saves race.
 - "End now" sets a running promo's `ends_at` to now, keeping it as history. "Cancel" deletes a scheduled one. Ended promos are never listed or priced.
+
+## Orders
+
+`/dashboard/orders` (D-09) is read-only: only `api/` writes orders (RLS policy `orders_select_own`).
+- It lists the newest 200 (`lib/order-list.ts`), with status chips (All, Paid, Awaiting, Flagged, Cancelled or expired) and date and channel filters, all in the URL.
+- "Flagged" means an `unconfirmed_claim` alert on an order that is not paid. Badges come from `orderBadge` in `lib/orders.ts`, and Paid always wins.
+- Dates count in Nigeria days (`lib/time.ts`).
+- Until Phase 3, `supabase/seed.sql` has 8 demo orders for the demo vendor. `supabase/tests/demo_orders_add.sql` adds 8 to your own shop, and `demo_orders_remove.sql` takes them out again.
 
 ## Money
 
