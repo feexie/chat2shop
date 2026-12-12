@@ -8,7 +8,7 @@ Next.js (App Router, TypeScript strict, Tailwind CSS 4) dashboard where vendors 
 web/
   app/            # routes (App Router): / landing, /login (placeholder until D-04)
   components/     # shared UI (added as needed)
-  lib/            # helpers, e.g. money.ts (D-03)
+  lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
   vitest.config.mts
   AGENTS.md       # written by Next.js itself; keep it committed
@@ -25,6 +25,10 @@ Colours and font are set once in `app/globals.css` (Tailwind `@theme`) and `app/
 | `accent` | `#0F766E` (teal) | `text-accent`, `bg-accent` |
 | `ink` | `#111827` | `text-ink` |
 | `cream` | `#FBFAF7` | `bg-cream` |
+
+## Money
+
+All money is integer kobo. Show amounts only with `formatNaira(kobo)` and work out deal prices only with `dealPriceKobo(priceKobo, discountPct)`, both from `lib/money.ts`. `tests/money-guard.test.ts` fails if any file under `app/`, `components/` or `lib/` writes `₦`, `NGN`, `toLocaleString`, `Intl.NumberFormat` or `toFixed`. The shared cases in `docs/money_cases.json` are the contract for the Python copy in `api/`.
 
 ## Run it locally
 

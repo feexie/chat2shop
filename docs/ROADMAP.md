@@ -24,10 +24,10 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-01 Scaffold the dashboard.** Next.js (App Router, TypeScript strict, Tailwind) in `web/`, Inter font, brand colours from `CLAUDE.md`. A landing route `/` that links to `/login`. Vitest set up with one passing test.
   - Accept: `npm run dev` serves the app; `npm test` passes; `npm run build` succeeds; deploy steps for Vercel written in `web/README.md`.
 
-- [ ] **D-02 Database schema.** Supabase migration in `supabase/migrations/001_init.sql` creating the tables in `docs/ARCHITECTURE.md` section 4, with row-level security so a signed-in vendor can only read and write their own rows. Enable `pg_trgm`. Add `supabase/seed.sql` with one demo vendor, 3 categories, 8 products.
+- [x] **D-02 Database schema.** Supabase migration in `supabase/migrations/001_init.sql` creating the tables in `docs/ARCHITECTURE.md` section 4, with row-level security so a signed-in vendor can only read and write their own rows. Enable `pg_trgm`. Add `supabase/seed.sql` with one demo vendor, 3 categories, 8 products.
   - Accept: migration applies cleanly on a fresh Supabase project; an RLS test shows vendor A cannot read vendor B's products; setup steps written in `supabase/README.md`.
 
-- [ ] **D-03 Money helpers.** `web/lib/money.ts` with `formatNaira(kobo)` and `dealPriceKobo(priceKobo, discountPct)`; shared cases in `docs/money_cases.json`.
+- [x] **D-03 Money helpers.** `web/lib/money.ts` with `formatNaira(kobo)` and `dealPriceKobo(priceKobo, discountPct)`; shared cases in `docs/money_cases.json`.
   - Accept: unit tests cover zero, rounding, 1% and 90% discounts, large amounts; all money in the UI uses these helpers.
 
 - [ ] **D-04 Sign-in and onboarding.** Supabase email magic link. First sign-in creates a `vendors` row via an onboarding form: business name, WhatsApp number (Nigerian format, validated), city, consent checkbox (NDPA notice text).

@@ -1,0 +1,51 @@
+{
+  "_about": "Shared money cases. web/lib/money.ts and api/app/money.py must both pass every case. All amounts are integer kobo (100 kobo = 1 naira). Rounding rule: see dealPriceKobo in web/lib/money.ts.",
+  "format_naira": [
+    { "kobo": 0, "expected": "₦0", "note": "zero" },
+    { "kobo": 1, "expected": "₦0.01", "note": "one kobo" },
+    { "kobo": 50, "expected": "₦0.50", "note": "kobo padded to two digits" },
+    { "kobo": 100, "expected": "₦1", "note": "whole naira shows no kobo" },
+    { "kobo": 99999, "expected": "₦999.99", "note": "just under a thousand" },
+    { "kobo": 100000, "expected": "₦1,000", "note": "first comma" },
+    { "kobo": 2400000, "expected": "₦24,000", "note": "typical gown price" },
+    { "kobo": 2400050, "expected": "₦24,000.50", "note": "naira and kobo" },
+    { "kobo": 123456789, "expected": "₦1,234,567.89", "note": "several groups" },
+    { "kobo": 100000000000, "expected": "₦1,000,000,000", "note": "one billion naira" },
+    { "kobo": 9007199254740991, "expected": "₦90,071,992,547,409.91", "note": "largest safe integer" },
+    { "kobo": -150000, "expected": "-₦1,500", "note": "negative, e.g. an amount saved" }
+  ],
+  "format_naira_invalid": [
+    { "kobo": 1.5, "note": "fraction of a kobo" },
+    { "kobo": 10000000000000000, "note": "beyond the safe integer range" }
+  ],
+  "deal_price_kobo": [
+    { "price_kobo": 2400000, "discount_pct": 0, "expected": 2400000, "note": "no discount returns the price unchanged" },
+    { "price_kobo": 0, "discount_pct": 20, "expected": 0, "note": "zero price stays zero" },
+    { "price_kobo": 2400000, "discount_pct": 15, "expected": 2040000, "note": "₦24,000 at 15% is exactly ₦20,400" },
+    { "price_kobo": 2400000, "discount_pct": 1, "expected": 2375000, "note": "1%: ₦23,760 rounds down to ₦23,750" },
+    { "price_kobo": 2400000, "discount_pct": 90, "expected": 240000, "note": "90%: ₦2,400" },
+    { "price_kobo": 1850000, "discount_pct": 1, "expected": 1830000, "note": "1%: ₦18,315 rounds to ₦18,300" },
+    { "price_kobo": 1850000, "discount_pct": 90, "expected": 185000, "note": "90%: ₦1,850" },
+    { "price_kobo": 1234500, "discount_pct": 10, "expected": 1110000, "note": "₦11,110.50 rounds down to ₦11,100" },
+    { "price_kobo": 799900, "discount_pct": 33, "expected": 535000, "note": "₦5,359.33 rounds down to ₦5,350" },
+    { "price_kobo": 125000, "discount_pct": 10, "expected": 115000, "note": "exact half: ₦1,125 rounds up to ₦1,150" },
+    { "price_kobo": 1550000, "discount_pct": 25, "expected": 1165000, "note": "₦11,625 is a half: rounds up to ₦11,650" },
+    { "price_kobo": 250000, "discount_pct": 1, "expected": 247500, "note": "₦2,475 would round up to the full price ₦2,500, so use nearest ₦1" },
+    { "price_kobo": 14000, "discount_pct": 1, "expected": 13900, "note": "₦138.60 would round above the price to ₦150, so nearest ₦1 is ₦139" },
+    { "price_kobo": 2000, "discount_pct": 50, "expected": 1000, "note": "₦10 would round to ₦0, so nearest ₦1 is ₦10" },
+    { "price_kobo": 100, "discount_pct": 1, "expected": 99, "note": "₦1 at 1%: ₦50 and ₦1 rounding both fail, nearest kobo is 99" },
+    { "price_kobo": 1, "discount_pct": 1, "expected": 1, "note": "1 kobo cannot go lower" },
+    { "price_kobo": 1, "discount_pct": 90, "expected": 1, "note": "never free: at least 1 kobo" },
+    { "price_kobo": 5000000000, "discount_pct": 33, "expected": 3350000000, "note": "large: ₦50,000,000 at 33% is ₦33,500,000" },
+    { "price_kobo": 9999999999, "discount_pct": 7, "expected": 9300000000, "note": "large: ₦92,999,999.99 rounds to ₦93,000,000" },
+    { "price_kobo": 9007199254740991, "discount_pct": 90, "expected": 900719925475000, "note": "largest safe integer at 90%" }
+  ],
+  "deal_price_kobo_invalid": [
+    { "price_kobo": -100, "discount_pct": 10, "note": "negative price" },
+    { "price_kobo": 150.5, "discount_pct": 10, "note": "fraction of a kobo" },
+    { "price_kobo": 2400000, "discount_pct": -1, "note": "negative discount" },
+    { "price_kobo": 2400000, "discount_pct": 91, "note": "above the 90% cap" },
+    { "price_kobo": 2400000, "discount_pct": 100, "note": "free is not a discount" },
+    { "price_kobo": 2400000, "discount_pct": 12.5, "note": "discounts are whole percentages" }
+  ]
+}
