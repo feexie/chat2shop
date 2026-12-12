@@ -7,7 +7,7 @@ Next.js (App Router, TypeScript strict, Tailwind CSS 4) dashboard where vendors 
 ```
 web/
   app/            # routes (App Router): / landing, /login, /auth/confirm,
-                  #   /onboarding, /dashboard
+                  #   /onboarding, /dashboard (layout with nav), /dashboard/categories
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
@@ -36,6 +36,8 @@ Supabase email magic link (`@supabase/ssr`, cookie sessions):
 1. `/login` sends the link (`app/login/actions.ts`).
 2. The link opens `/auth/confirm`, which starts the session and goes to `/dashboard`, or to the page the vendor first asked for.
 3. `/dashboard` sends anyone without a vendor row to `/onboarding`. There they give a business name, WhatsApp number (stored as `234XXXXXXXXXX`), city and NDPA consent (`consent_at`).
+
+Sign-up is invite-only (`shouldCreateUser: false`): see "Inviting a vendor" in `supabase/README.md`. Onboarding stores `consent_version` from `lib/consent.ts`; raise `CONSENT_VERSION` whenever the notice text changes.
 
 Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-level security protects the data itself. To protect a new section, add its path to `PROTECTED_PREFIXES` in `lib/routes.ts`. Email template and sending limits: see `supabase/README.md`.
 

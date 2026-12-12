@@ -1,87 +1,104 @@
 # Progress report
 
 ## Date and task
-12 December 2026. D-04 Sign-in and onboarding, plus Yusuf's D-03 rounding decision (deal prices now round down).
+12 December 2026. D-05 Categories, plus Yusuf's decisions after D-04: D-04 ticked, invite-only sign-in, consent version with migration 002, and a custom-email task added before D-11. The decisions are in commit `ea060f2`; D-05 is in this commit.
 
 ## Done
-**Deal rounding (D-03 change).** `dealPriceKobo` now rounds down to a multiple of ₦50, so a buyer never pays more than the advertised discount.
-- ₦1,250 at 10% off is ₦1,100, not ₦1,150.
-- The small-price fallback stays. If rounding down to ₦50 gives ₦0, it rounds down to ₦1, then to the kobo, with a minimum of 1 kobo. A deal is never free.
-- `docs/money_cases.json` has new expected values and 3 extra cases. I checked them again with a separate Python version; all matched.
-- New property tests check that a deal is never above the exact discounted price and always less than ₦50 below it. ARCHITECTURE section 5 is updated.
+**Decisions after D-04 (commit `ea060f2`)**
+- **D-04 ticked**, after your end-to-end test.
+- **Invite-only sign-in.** The magic link is requested with `shouldCreateUser: false`. An email that hasn't been invited gets "This email has not been invited yet…", and no email is sent. I confirmed that your real project answers `422 otp_disabled` for an unknown address.
+  - `supabase/README.md` → "Inviting a vendor" explains both ways to add a vendor:
+    - **Create user with Auto Confirm**: simplest, sends no email.
+    - **Send invitation**: needs the Invite template edited, as shown there.
+- **Consent version.**
+  - The data notice is now **version 2**. It adds "For data requests or questions, email yusuf.muhammad@ecityenergy.com."
+  - New vendors get `consent_version = '2'`. Existing rows, yours and the demo vendor's, are backfilled to `'1'`, the notice they actually saw.
+  - `web/lib/consent.ts` explains how to raise the version when the text changes.
+  - The seed and RLS check now insert `consent_version` too.
+- **ROADMAP:** new task **D-10a Custom sign-in email** (Resend SMTP with your own domain), placed before D-11 Deploy.
 
-**Sign-in (D-04).**
-- **`/login`**: the vendor enters their email and gets a magic link. Friendly messages cover a bad email, too many emails, and addresses Supabase's built-in email won't send to.
-- **`/auth/confirm`**: the link lands here. The session starts and the vendor goes to `/dashboard`, or to the page they first asked for.
-  - It accepts both link styles: Supabase's default email (same browser only) and the recommended `token_hash` template (works when the link is opened on another device).
-  - A bad or expired link goes back to `/login` with "That sign-in link has expired or was already used".
-- **Protected routes.** `proxy.ts` (Next.js 16's new name for middleware) refreshes the session on every request. It sends signed-out visitors from `/dashboard` and `/onboarding`, and anything under them, to `/login?next=…`.
-  - Pages check again on the server (`lib/auth.ts`), and row-level security protects the data.
-  - `next` only accepts paths on this site, so the link can't be used to redirect people to other sites.
-- **`/onboarding`**: business name, WhatsApp number, city, and the NDPA data notice with a required checkbox.
-  - Numbers typed as `0803 123 4567`, `8031234567` or `+234 803 123 4567` are stored as `2348031234567`. Non-Nigerian and non-mobile numbers are rejected with a clear message.
-  - `consent_at` is set from the server clock when the row is created.
-  - A user who already has a vendor row is sent to the dashboard.
-- **`/dashboard`**: a placeholder showing "Welcome, {business name}", with Sign out. A signed-in user with no vendor row is sent to `/onboarding`.
-- **Personal data.** Error logs contain only Supabase's status and error code, never the email address, phone number or token.
+**D-05 Categories**
+- **New `/dashboard/categories` page.**
+  - Add a category, rename it in place (Save/Cancel), or delete it with a two-step "Delete "Bags"? This cannot be undone. Yes, delete / Cancel".
+  - Each category shows how many products it has. Delete is greyed out for categories with products, with the reason shown underneath. The database blocks that delete too, and if it ever happens the vendor sees a plain message.
+  - **Empty state:** "No categories yet", with examples.
+  - Names are trimmed and spaces collapsed, so `"  Ankara   Sets "` is saved as `"Ankara Sets"`.
+  - Duplicates in a different case (`bags` vs `Bags`) are rejected: "You already have a category called…". Trimming matters here: without it, `"  bags "` gets past the database's duplicate check, as I found in testing.
+- **RLS respected.** Every read and write uses the signed-in vendor's own Supabase session, never a service key, and `vendor_id` comes from the server, not the form.
+- **Dashboard layout.** Every dashboard page now shares a header with the logo, Sign out, and a nav bar (Home, Categories) that scrolls sideways on narrow screens. Buttons are at least 44 px tall for thumbs. The home page links to Categories.
 
-**Checked:**
-- `npm test`: 108 tests pass. They cover the money cases, phone normalisation (11 valid and 10 invalid formats), form validation, email check, protected paths, and the safe redirect (including `//evil.example` and `https://…`).
-- `npm run lint` and `npm run build` pass. The three pages show their layout at once and load the signed-in content after.
-- Against your real Supabase project, with the production server:
-  - `/dashboard`, `/dashboard/products?x=1` and `/onboarding` redirect to `/login?next=…`.
-  - A fake `token_hash` and a fake `code` are both rejected by Supabase and land on the "expired link" message.
-  - `?next=https://evil.example` falls back to `/dashboard`.
+**Checked**
+- `npm test`: 131 tests pass. New ones cover category name rules, error messages, product-count wording, the login error messages, and the category list: empty state, counts, delete disabled with products, delete confirmation, rename.
+- `npm run lint`, `tsc` and `npm run build` pass.
+- **Local Postgres (PGlite) with your real migration files:**
+  - 001 and the old seed, plus a vendor like yours, then 002: both existing vendors become version `'1'`.
+  - The new seed runs twice. A vendor without `consent_version`, or with `'v2'`, is rejected.
+  - `rls_check.sql` returns "All RLS checks passed".
+  - Signed in as a vendor: create, rename, duplicate rejected (23505), delete with products blocked (23503), sees only their own categories, and can't delete another vendor's.
+- **Real project:** the product-count query passes Supabase's relationship check. Without a session it's refused by permissions, as expected.
 
 ## Files changed
-- `web/lib/money.ts`, `docs/money_cases.json`, `web/tests/money.test.ts`, `docs/ARCHITECTURE.md`: round-down rule.
-- `web/proxy.ts`: new. Runs the session refresh on every page.
-- `web/lib/supabase/env.ts`, `server.ts`, `proxy.ts`: new. Supabase clients and the session refresh with the protected-route redirect.
-- `web/lib/auth.ts`: new. `getUserId`, `requireUserId`, `getVendor`, `requireVendor`.
-- `web/lib/routes.ts`: new. Protected paths and `safeNextPath`.
-- `web/lib/validation/onboarding.ts`: new. Phone normalisation, onboarding and email validation.
-- `web/lib/consent.ts`: new. NDPA notice text.
-- `web/app/login/page.tsx`: real sign-in page (was a placeholder).
-- `web/app/login/actions.ts`, `login-form.tsx`: new. Send magic link.
-- `web/app/auth/confirm/route.ts`: new. Magic-link landing.
-- `web/app/auth/actions.ts`: new. Sign out.
-- `web/app/onboarding/page.tsx`, `actions.ts`, `onboarding-form.tsx`: new.
-- `web/app/dashboard/page.tsx`: new placeholder.
-- `web/components/form.tsx`, `wordmark.tsx`: new. Shared form fields, button, messages and logo.
-- `web/app/globals.css`: `line` colour token (`#E5E2DA`, from the prototype).
-- `web/tests/onboarding-validation.test.ts`, `web/tests/routes.test.ts`: new.
-- `web/package.json`, `package-lock.json`: added `@supabase/supabase-js` and `@supabase/ssr` (Supabase's official client and Next.js cookie sessions), and `server-only` (stops server code being sent to the browser, as Next's docs recommend).
-- `web/README.md`: sign-in section, folder layout, env variables now required.
-- `supabase/README.md`: email template change and built-in email limits.
-- `.env.example`: `NEXT_PUBLIC_SUPABASE_ANON_KEY` comment says it holds the publishable key.
+In commit `ea060f2` (decisions):
+- `supabase/migrations/002_consent_version.sql`: new. Adds `vendors.consent_version`, backfills `'1'`, then makes it required and digits only.
+- `supabase/seed.sql`, `supabase/tests/rls_check.sql`: insert `consent_version`.
+- `supabase/README.md`: how to run 002, and "Inviting a vendor".
+- `web/lib/consent.ts`: `CONSENT_VERSION = "2"`, contact line.
+- `web/app/onboarding/actions.ts`: stores `consent_version`.
+- `web/app/login/actions.ts`, `web/app/login/page.tsx`: invite-only, copy mentions the invitation.
+- `web/lib/login-errors.ts`, `web/tests/login-errors.test.ts`: new. Sign-in error messages and their tests.
+- `docs/ROADMAP.md`: D-04 ticked; D-10a added.
+- `docs/ARCHITECTURE.md`: `consent_version` in the vendors table.
+
+In this commit (D-05):
+- `web/app/dashboard/layout.tsx`, `nav-link.tsx`: new. Shared header and nav.
+- `web/app/dashboard/page.tsx`: header moved to the layout; link to Categories.
+- `web/app/dashboard/categories/page.tsx`, `category-forms.tsx`, `actions.ts`: new. Categories page, list and forms, and create/rename/delete server actions.
+- `web/lib/categories.ts`: new. Lists categories with product counts.
+- `web/lib/validation/category.ts`: new. Name rules, error messages, count wording.
+- `web/tests/category-validation.test.ts`, `web/tests/category-list.test.tsx`: new.
+- `web/README.md`: routes, invite-only and consent-version notes.
 - `PROGRESS.md`: this report.
 
 ## How to test
-1. **Optional, recommended first:** in Supabase → Authentication → Emails → Templates, edit the link in both **Magic link** and **Confirm sign up**, as shown in `supabase/README.md`. Without this, open the email link in the same browser you signed in from.
-2. `cd web`, then `npm run dev`, then open http://localhost:3000/dashboard. You should land on `/login`.
-3. Enter your email (it must belong to your Supabase organisation, see below). You should see "Check your email".
-4. Open the link. You should land on `/onboarding`.
-   - Try a bad number such as `0123` and leaving the box unticked. Each field should show its own error.
-   - Then enter real details and click **Finish setup**. You should land on `/dashboard`: "Welcome, {your business}".
-5. In Supabase → Table Editor → `vendors`, your row should have `whatsapp_phone` like `234…` and `consent_at` set.
-6. Click **Sign out**. You should see "You are signed out". Opening `/dashboard` should send you to `/login`.
-7. Sign in again with a new link. You should go straight to `/dashboard`, not onboarding.
-8. `npm test` should show 108 passed.
+1. **Run migration 002 first.** Without it, onboarding a new vendor fails. In Supabase → SQL Editor → New query, paste all of `supabase/migrations/002_consent_version.sql` and click Run. You should see "Success. No rows returned". In Table Editor → `vendors`, your row should show `consent_version` = `1`. It's the same file in the repo; here it is in full:
+   ```sql
+   begin;
+
+   alter table public.vendors add column consent_version text;
+
+   update public.vendors set consent_version = '1' where consent_version is null;
+
+   alter table public.vendors
+     alter column consent_version set not null,
+     add constraint vendors_consent_version_check
+       check (consent_version ~ '^[0-9]+$');
+
+   comment on column public.vendors.consent_version is
+     'Version of the data notice the vendor agreed to (web/lib/consent.ts CONSENT_VERSION).';
+
+   commit;
+   ```
+2. **Optional:** re-run `supabase/tests/rls_check.sql`. You should see "All RLS checks passed".
+3. **Invite-only:** `cd web`, then `npm run dev`. On http://localhost:3000/login, enter an email that isn't a Supabase user. You should see "This email has not been invited yet". Your own email still gets a link.
+4. **Categories on a phone width.** On your phone (same Wi-Fi: open `http://<your PC's IP>:3000`) or in Chrome DevTools' device toolbar (Ctrl+Shift+M, e.g. iPhone 12), sign in and tap **Categories**:
+   1. With no categories, you should see "No categories yet".
+   2. Add `Gowns`, then `  bags ` (with spaces). They should be saved as "Gowns" and "bags".
+   3. Add `Bags`. You should get "You already have a category called "Bags"."
+   4. Rename "bags" to "Handbags". It should update in place.
+   5. Delete "Handbags": tap **Delete**, then **Yes, delete**. It disappears.
+   6. Categories with products (none yet in your shop; products come in D-06) show Delete greyed out with the reason.
+   7. Check Table Editor → `categories`: rows have your `vendor_id`, and the demo vendor's categories never appear in your list.
+5. `npm test` should show 131 passed.
 
 ## Not done or broken
-- **D-04 is not ticked yet.** "Sign in, finish onboarding, sign out and back in" needs a real magic-link email in your inbox. Everything else is tested. Tell me once steps 2 to 7 pass and I'll tick it.
-- **Email limits.** Supabase's built-in email sends only to members of your Supabase organisation, and at most 2 emails an hour for the whole project. That's fine for your own testing (wait if you hit it), but pilot vendors can't sign in until custom SMTP is set up. See "Decisions needed".
-- I didn't run a sign-in end to end myself, because that sends a real email.
-- The consent text in `web/lib/consent.ts` is my plain-English draft, not legal advice.
+- **D-05 is not ticked yet.** "CRUD works on a phone-width screen" needs a signed-in session, which I can't create without your inbox. Every part I could reach is tested. Tell me once step 4 passes and I'll tick it.
+- **Phone access through the IP address:** Supabase only redirects magic links to `http://localhost:3000/**`. On the phone, either sign in on the phone with the link opened there, after adding `http://<your PC's IP>:3000/**` to Redirect URLs, or test with DevTools' device toolbar on the PC.
+- Moving products between categories comes with the product form (D-06) and the catalogue's quick edit (D-07).
+- Vendors who agreed to version 1 aren't asked to agree again. Adding a contact line doesn't change what data is used. When a future change does, we'll need a re-consent screen.
+- Showing "not invited" tells someone whether an email has an account. That's acceptable for a 10-vendor pilot, but worth switching to a neutral message before a public launch.
 
 ## Decisions needed
-- **Email sender for the pilot (needed before D-11 or the first vendor).** Supabase needs custom SMTP to email anyone outside your organisation, and to send more than 2 emails an hour. Options with free tiers include Resend, Brevo and Amazon SES. This adds a third-party provider, so which one do you want? Each needs a sending domain you control.
-- **Consent notice.** Please review `web/lib/consent.ts`.
-  - Is the wording right?
-  - Should it name a contact (an email or WhatsApp number) for data requests? NDPA expects one.
-  - Should we store which version of the notice the vendor agreed to? Today only the time is stored. A version column would be a schema change.
-- **Open sign-up.** Any email can request a link and create an account. Fine with the SMTP allow-list for now, but for the pilot, do you want invite-only (`shouldCreateUser: false` plus inviting vendors from Supabase)?
 - Monthly price to test in the pilot (₦5,000 is the working figure). Still open.
 
 ## Suggested next task
-After you confirm the sign-in steps: tick D-04, then D-05 Categories.
+After you confirm step 4: tick D-05, then D-06 Add product from photo.
