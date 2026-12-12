@@ -11,6 +11,9 @@
 
 const KOBO_PER_NAIRA = 100n;
 
+/** The naira sign, for input prefixes. Amounts themselves go through formatNaira. */
+export const NAIRA_SIGN = "₦";
+
 /** Largest discount a promo may have (matches the promos table check). */
 export const MAX_DISCOUNT_PCT = 90;
 
@@ -89,4 +92,27 @@ export function dealPriceKobo(priceKobo: number, discountPct: number): number {
     if (rounded > 0n) return Number(rounded);
   }
   return 1;
+}
+
+/**
+ * Read a naira amount typed by a vendor and return kobo, or null if it is
+ * not a clear amount. String maths only, no floating point.
+ *
+ * Accepts: "24000", "24,000", "24 000", "₦24,000", "N24000", "24000.5"
+ * (₦24,000.50) and "24000.05". Commas must group thousands correctly.
+ * Rejects: "", "24k", "-500", "24,00", "24000.123", "1e5" and more than
+ * 13 naira digits. Zero is returned as 0; callers decide if it is allowed.
+ */
+export function parseNairaToKobo(input: string): number | null {
+  let text = input.replace(/\s+/g, "");
+  if (text.startsWith(NAIRA_SIGN)) text = text.slice(NAIRA_SIGN.length);
+  else if (/^n/i.test(text)) text = text.slice(1);
+
+  const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!match) return null;
+
+  const naira = match[1].replace(/,/g, "").replace(/^0+(?=\d)/, "");
+  if (naira.length > 13) return null;
+  const kobo = (match[2] ?? "").padEnd(2, "0");
+  return Number(naira) * 100 + Number(kobo);
 }

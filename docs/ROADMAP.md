@@ -33,7 +33,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-04 Sign-in and onboarding.** Supabase email magic link. First sign-in creates a `vendors` row via an onboarding form: business name, WhatsApp number (Nigerian format, validated), city, consent checkbox (NDPA notice text).
   - Accept: new user can sign in, finish onboarding, sign out and back in; consent time stored; protected routes redirect to `/login`.
 
-- [ ] **D-05 Categories.** Create, rename, delete (blocked if it has products).
+- [x] **D-05 Categories.** Create, rename, delete (blocked if it has products).
   - Accept: CRUD works on a phone-width screen; empty-state message; RLS respected.
 
 - [ ] **D-06 Add product from photo.** Upload a photo to Supabase Storage (resize to max 1600 px on the client), then a form: name, category, description, price (₦, stored as kobo), sizes, colours, stock, status.

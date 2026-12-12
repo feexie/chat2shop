@@ -82,7 +82,7 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 | `channel_accounts` | `vendor_id`, `channel` (`whatsapp`, `instagram`, `messenger`), `external_id` (phone number id, IG account id, page id), `status` |
 | `gateway_accounts` | `vendor_id`, `gateway` (`opay`), `merchant_id`, `status`; secrets stored in Supabase Vault or encrypted, never in plain columns |
 | `categories` | `vendor_id`, `name` |
-| `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` bigint, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path`, `search` tsvector |
+| `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` bigint, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path` (Storage bucket `product-photos`: `<vendor_id>/<uuid>.jpg`, max 1600 px, plus `<uuid>-thumb.jpg` at 400 px; public read, writes only to the vendor's own folder), `search` tsvector |
 | `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one active promo per category |
 | `buyers` | `vendor_id`, `channel`, `channel_user_id`, `display_name` |
 | `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
@@ -98,7 +98,7 @@ Order states: `held → awaiting_payment → paid`, or `held/awaiting_payment �
 
 One function per side, with tests:
 
-- `web/lib/money.ts` and `api/app/money.py`: `format_naira(kobo) -> "₦24,000"`, `deal_price_kobo(price_kobo, discount_pct)` (round down to a multiple of ₦50, so the buyer never pays more than the advertised discount; if that gives ₦0, round down to ₦1, then to the kobo, with a minimum of 1 kobo, so a deal is never free; full rule in the comment in `web/lib/money.ts`). Both must give identical results for the same inputs; a test fixture file `docs/money_cases.json` holds shared cases.
+- `web/lib/money.ts` and `api/app/money.py`: `format_naira(kobo) -> "₦24,000"`, `deal_price_kobo(price_kobo, discount_pct)` (round down to a multiple of ₦50, so the buyer never pays more than the advertised discount; if that gives ₦0, round down to ₦1, then to the kobo, with a minimum of 1 kobo, so a deal is never free; full rule in the comment in `web/lib/money.ts`), and `parse_naira(text) -> kobo or None` for prices vendors type ("24,000", "₦24,000", "N24000", "24000.50"). Both must give identical results for the same inputs; a test fixture file `docs/money_cases.json` holds shared cases.
 
 ## 6. API endpoints (`api/`)
 

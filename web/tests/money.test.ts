@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import cases from "../../docs/money_cases.json";
-import { dealPriceKobo, formatNaira } from "../lib/money";
+import { dealPriceKobo, formatNaira, parseNairaToKobo } from "../lib/money";
 
 // Shared cases: api/app/money.py must pass the same file.
 describe("formatNaira (shared cases)", () => {
@@ -27,6 +27,22 @@ describe("dealPriceKobo (shared cases)", () => {
       expect(() => dealPriceKobo(price_kobo, discount_pct)).toThrow(RangeError);
     },
   );
+});
+
+describe("parseNairaToKobo (shared cases)", () => {
+  test.each(cases.parse_naira)("$input -> $expected ($note)", ({ input, expected }) => {
+    expect(parseNairaToKobo(input)).toBe(expected);
+  });
+
+  test.each(cases.parse_naira_invalid)("rejects $input ($note)", ({ input }) => {
+    expect(parseNairaToKobo(input)).toBeNull();
+  });
+
+  test("round-trips with formatNaira", () => {
+    for (const kobo of [0, 1, 50, 2400000, 2400050, 123456789]) {
+      expect(parseNairaToKobo(formatNaira(kobo))).toBe(kobo);
+    }
+  });
 });
 
 // Inputs JSON cannot hold.

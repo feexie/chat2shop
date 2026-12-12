@@ -41,9 +41,16 @@ Sign-up is invite-only (`shouldCreateUser: false`): see "Inviting a vendor" in `
 
 Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-level security protects the data itself. To protect a new section, add its path to `PROTECTED_PREFIXES` in `lib/routes.ts`. Email template and sending limits: see `supabase/README.md`.
 
+## Product photos
+
+`/dashboard/products/new` (D-06) resizes the photo in the browser (`lib/image-resize.ts`) to at most 1600 px as a JPEG, plus a 400 px thumbnail for lists. It uploads both straight to the Storage bucket `product-photos` with the browser Supabase client, then the server action saves the product.
+- The upload happens only after the form passes validation, and the photos are removed again if saving fails.
+- Paths and URLs: `lib/photos.ts`. Bucket and policies: `supabase/migrations/003_product_photos.sql`.
+- Photos are shown with plain `<img>` (already resized), so Vercel's image optimisation quota isn't used.
+
 ## Money
 
-All money is integer kobo. Show amounts only with `formatNaira(kobo)` and work out deal prices only with `dealPriceKobo(priceKobo, discountPct)`, both from `lib/money.ts`. `tests/money-guard.test.ts` fails if any file under `app/`, `components/` or `lib/` writes `₦`, `NGN`, `toLocaleString`, `Intl.NumberFormat` or `toFixed`. The shared cases in `docs/money_cases.json` are the contract for the Python copy in `api/`.
+All money is integer kobo. Show amounts only with `formatNaira(kobo)`, read typed prices only with `parseNairaToKobo(text)` and work out deal prices only with `dealPriceKobo(priceKobo, discountPct)`, all from `lib/money.ts`. `tests/money-guard.test.ts` fails if any file under `app/`, `components/` or `lib/` writes `₦`, `NGN`, `toLocaleString`, `Intl.NumberFormat` or `toFixed`. The shared cases in `docs/money_cases.json` are the contract for the Python copy in `api/`.
 
 ## Run it locally
 

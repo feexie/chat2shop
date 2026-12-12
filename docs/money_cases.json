@@ -43,6 +43,35 @@
     { "price_kobo": 9999999999, "discount_pct": 7, "expected": 9299995000, "note": "large: ₦92,999,999.99 rounds down to ₦92,999,950" },
     { "price_kobo": 9007199254740991, "discount_pct": 90, "expected": 900719925470000, "note": "largest safe integer at 90%" }
   ],
+  "parse_naira": [
+    { "input": "24000", "expected": 2400000, "note": "plain" },
+    { "input": "24,000", "expected": 2400000, "note": "thousands comma" },
+    { "input": "₦24,000", "expected": 2400000, "note": "naira sign" },
+    { "input": "N24000", "expected": 2400000, "note": "N for naira" },
+    { "input": "n24,000", "expected": 2400000, "note": "lower-case n" },
+    { "input": " ₦ 24 000 ", "expected": 2400000, "note": "spaces anywhere" },
+    { "input": "24000.5", "expected": 2400050, "note": "one decimal is tens of kobo" },
+    { "input": "24000.05", "expected": 2400005, "note": "two decimals" },
+    { "input": "1,234,567.89", "expected": 123456789, "note": "several groups" },
+    { "input": "0", "expected": 0, "note": "zero parses; the product form rejects it" },
+    { "input": "007500", "expected": 750000, "note": "leading zeros" },
+    { "input": "9999999999999", "expected": 999999999999900, "note": "13 naira digits, the most allowed" }
+  ],
+  "parse_naira_invalid": [
+    { "input": "", "note": "empty" },
+    { "input": "abc", "note": "letters" },
+    { "input": "24k", "note": "k shorthand" },
+    { "input": "-500", "note": "negative" },
+    { "input": "24,00", "note": "bad grouping" },
+    { "input": "2,4000", "note": "bad grouping" },
+    { "input": "24000.123", "note": "three decimals" },
+    { "input": "24000.", "note": "dot without kobo" },
+    { "input": ".50", "note": "no naira part" },
+    { "input": "1e5", "note": "exponent" },
+    { "input": "1.2.3", "note": "two dots" },
+    { "input": "₦", "note": "sign only" },
+    { "input": "10000000000000", "note": "14 naira digits" }
+  ],
   "deal_price_kobo_invalid": [
     { "price_kobo": -100, "discount_pct": 10, "note": "negative price" },
     { "price_kobo": 150.5, "discount_pct": 10, "note": "fraction of a kobo" },

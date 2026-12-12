@@ -22,6 +22,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         <nav aria-label="Dashboard" className="-mx-1 flex gap-1 overflow-x-auto">
           <NavLink href="/dashboard">Home</NavLink>
           <NavLink href="/dashboard/categories">Categories</NavLink>
+          <NavLink href="/dashboard/products/new">Add product</NavLink>
         </nav>
       </header>
       <main className="flex flex-col gap-6">{children}</main>

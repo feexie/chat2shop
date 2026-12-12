@@ -6,6 +6,7 @@ Postgres schema for Chat2Shop on Supabase (free tier).
 supabase/
   migrations/001_init.sql   # all tables, indexes, triggers, grants and row-level security
   migrations/002_consent_version.sql  # vendors.consent_version (which data notice was agreed to)
+  migrations/003_product_photos.sql   # Storage bucket product-photos and its upload policies
   seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
 ```
@@ -65,6 +66,12 @@ It also checks that B still sees its own data (14) and that someone not signed i
 - A vendor row cannot exist without `consent_at` and `consent_version` (NDPA consent: when, and to which notice).
 - `products.search` is a full-text vector over name, category, colours and description. It is kept current by triggers, including when a category is renamed. `pg_trgm` indexes the product name for fuzzy matches.
 - Deleting a user in Supabase Auth deletes their vendor row and all their data.
+
+**1c. Migration 003 (product photos).** Paste all of `supabase/migrations/003_product_photos.sql`, click **Run**.
+- Expected: "Success. No rows returned".
+- Check: left menu **Storage** shows a bucket `product-photos` marked **Public**. Under Storage → Policies, it has three policies: `product_photos_insert_own`, `product_photos_select_own` and `product_photos_delete_own`.
+- "Public" means anyone with a photo's link can view it, which is what product photos are for. Links contain random ids and the bucket can't be listed, and only the owning vendor can upload or delete, inside their own `<vendor_id>/` folder.
+- A second run fails with `policy "product_photos_insert_own" ... already exists`, which is harmless; it runs in one transaction, so nothing changes.
 
 ## Sign-in emails (D-04)
 
