@@ -79,8 +79,8 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [ ] **A-06 Product search.** `search_products` using Postgres full-text plus `pg_trgm` over name, description, category, colours.
   - Accept: queries like "blue gown", "ankara midi navy", "dat red shoe size 42" find the right seed products in tests.
 
-- [ ] **A-06a Delivery fee.** Add `vendors.delivery_fee_kobo` (integer kobo, null means not set, 0 means free) as one flat fee; zones come later. Settings gets a "Delivery fee" field in ₦, read and stored with the shared money helpers. `get_business_info` returns it as a slot (`{{delivery_fee}}`), never as text. Must be done before the agent goes live (Gate 2).
-  - Accept: migration and RLS tests pass; the fee saves and reloads as integer kobo; a guard test shows an amount typed into the delivery note (for example "Delivery ₦2,000") is blocked, while `{{delivery_fee}}` is filled from the database.
+- [ ] **A-06a Delivery fee.** Add `vendors.delivery_fee_kobo` (integer kobo; 0 means free; null means not set, and then the agent hands off to the vendor for the fee instead of quoting one, as Yusuf decided on 12 Dec 2026) as one flat fee; zones come later. Settings gets a "Delivery fee" field in ₦, read and stored with the shared money helpers. `get_business_info` returns it as a slot (`{{delivery_fee}}`), never as text. Must be done before the agent goes live (Gate 2).
+  - Accept: migration and RLS tests pass; the fee saves and reloads as integer kobo; a guard test shows an amount typed into the delivery note (for example "Delivery ₦2,000") is blocked, while `{{delivery_fee}}` is filled from the database; with a null fee, a buyer asking about delivery cost gets `handoff_to_vendor`.
 
 - [ ] **A-07 Agent core.** LLM call on Groq with the tools in `docs/AGENT_SPEC.md`, system prompt in `api/app/agent/prompts.py`, conversation memory (last 20 messages), price slots, composer and guard.
   - Accept: the guard blocks any unslotted price (tests with tricky cases: "15k", "N15,000", "₦15000", "fifteen thousand naira"); sizes and quantities are not blocked.

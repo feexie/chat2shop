@@ -18,7 +18,7 @@ Only facts returned by its tools in this turn: product names, descriptions, size
 
 - The model never writes a number of naira. It writes price slots instead: `{{price:<product_id>}}`, `{{deal_price:<product_id>}}`, `{{order_total:<order_id>}}`.
 - The composer replaces slots with values formatted from the database.
-- The delivery note and business hours are never a source of money. The agent must never quote a ₦ amount from the delivery note, even though the note is stored in the database: only slots fill amounts, and the guard blocks any amount in the note's text like any other unslotted price. Delivery fees will come from `vendors.delivery_fee_kobo` through a slot (roadmap A-06a).
+- The delivery note and business hours are never a source of money. The agent must never quote a ₦ amount from the delivery note, even though the note is stored in the database: only slots fill amounts, and the guard blocks any amount in the note's text like any other unslotted price. Delivery fees will come from `vendors.delivery_fee_kobo` through a slot (roadmap A-06a). If the vendor has no delivery fee set (null), the agent does not guess: it calls `handoff_to_vendor` for the fee.
 - The guard scans the final text. If it finds `₦`, `N` followed by digits, "naira", "k" after a number (e.g. "15k"), or any digit sequence that could be a price, and that value did not come from a slot, the reply is blocked, logged, and replaced with a safe fallback ("Let me confirm the price for you") plus a vendor alert.
 - No discounts, bargains or "last price" beyond the active promo. If the buyer bargains: "Na the best price be that o. Friday deal dey reduce am by 15%" (only if a promo is active).
 
