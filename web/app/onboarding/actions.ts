@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUserId } from "@/lib/auth";
+import { CONSENT_VERSION } from "@/lib/consent";
 import { validateOnboarding, type OnboardingField } from "@/lib/validation/onboarding";
 
 export type OnboardingState = {
@@ -36,6 +37,7 @@ export async function completeOnboarding(
     ...result.value,
     // NDPA 2023: when the vendor agreed to the data notice (server clock).
     consent_at: new Date().toISOString(),
+    consent_version: CONSENT_VERSION,
   });
 
   if (error) {

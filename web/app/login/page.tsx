@@ -13,7 +13,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Sign in</h1>
         <p className="text-gray-600">
-          Enter your email and we will send you a link. No password needed.
+          Enter the email you were invited with and we will send you a link. No password
+          needed.
         </p>
       </div>
       <div className="rounded-2xl border border-line bg-white p-5">

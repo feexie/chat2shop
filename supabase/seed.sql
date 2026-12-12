@@ -1,4 +1,4 @@
--- seed.sql: demo data for local testing. Run AFTER migrations/001_init.sql.
+-- seed.sql: demo data for local testing. Run AFTER all files in migrations/, in order.
 -- Safe to run more than once (fixed ids, ON CONFLICT DO NOTHING).
 -- All names, numbers and prices are sample data (as in the prototype).
 -- Prices are integer kobo: 2800000 kobo = ₦28,000.
@@ -19,14 +19,14 @@ insert into auth.users (
 
 insert into public.vendors (
   id, auth_user_id, business_name, city, whatsapp_phone, reply_mode,
-  business_hours, delivery_note, low_stock_threshold, consent_at
+  business_hours, delivery_note, low_stock_threshold, consent_at, consent_version
 ) values (
   'b0000000-0000-4000-8000-000000000001',
   'a0000000-0000-4000-8000-000000000001',
   'Amaka Couture', 'Abuja', '2348000000000', 'draft',
   '{"mon_sat": "09:00-19:00", "sun": "closed"}',
   'Delivery within Abuja in 1 to 2 days. Other states 3 to 5 days by courier.',
-  2, now()
+  2, now(), '2'
 ) on conflict (id) do nothing;
 
 insert into public.categories (id, vendor_id, name) values

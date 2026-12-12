@@ -5,6 +5,7 @@ Postgres schema for Chat2Shop on Supabase (free tier).
 ```
 supabase/
   migrations/001_init.sql   # all tables, indexes, triggers, grants and row-level security
+  migrations/002_consent_version.sql  # vendors.consent_version (which data notice was agreed to)
   seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
 ```
@@ -22,6 +23,13 @@ This is the simplest route on Windows. The Supabase CLI needs Docker for its loc
 6. Check: left menu **Table Editor** lists 13 tables: `alerts`, `buyers`, `categories`, `channel_accounts`, `conversations`, `gateway_accounts`, `messages`, `orders`, `payment_events`, `products`, `promos`, `usage_counters`, `vendors`. None of them should show an "RLS disabled" or "Unrestricted" warning.
 
 Run the migration only once. A second run fails with `relation "vendors" already exists`, which is harmless; nothing changes.
+
+Then run each later migration (`002_…`, `003_…`) the same way, in number order, once each. On a project that already has `001`, run only the new ones.
+
+**1b. Migration 002 (consent version).** Paste all of `supabase/migrations/002_consent_version.sql`, click **Run**.
+- Expected: "Success. No rows returned".
+- Check: Table Editor → `vendors` has a `consent_version` column. Existing rows (your own and the demo vendor) show `1`. New vendors get the current version from `web/lib/consent.ts`.
+- A second run fails with `column "consent_version" of relation "vendors" already exists`, which is harmless; the file runs in one transaction, so nothing changes.
 
 **2. Load the demo data (optional, safe to repeat).**
 1. **+ New query**, paste all of `supabase/seed.sql`, click **Run**.
@@ -54,7 +62,7 @@ It also checks that B still sees its own data (14) and that someone not signed i
 - A category with products cannot be deleted.
 - Promos for one category cannot overlap in time, and the discount is 1 to 90%.
 - WhatsApp numbers are stored as `234` followed by 10 digits, e.g. `2348012345678`.
-- A vendor row cannot exist without `consent_at` (NDPA consent).
+- A vendor row cannot exist without `consent_at` and `consent_version` (NDPA consent: when, and to which notice).
 - `products.search` is a full-text vector over name, category, colours and description. It is kept current by triggers, including when a category is renamed. `pg_trgm` indexes the product name for fuzzy matches.
 - Deleting a user in Supabase Auth deletes their vendor row and all their data.
 
@@ -73,6 +81,27 @@ The dashboard signs vendors in with an email magic link.
 `web/app/auth/confirm/route.ts` handles both link styles. Docs: https://supabase.com/docs/guides/auth/server-side/email-based-auth-with-pkce-flow-for-ssr
 
 **Built-in email limits.** Until custom SMTP is set up, Supabase sends sign-in emails only to members of your Supabase organisation (Team tab), at most 2 an hour for the whole project. Other addresses get "We cannot send sign-in emails to this address yet". Pilot vendors need custom SMTP. Docs: https://supabase.com/docs/guides/auth/auth-smtp
+
+## Inviting a vendor (sign-up is invite-only)
+
+The dashboard only sends sign-in links to people who already have a Supabase user, so you add each pilot vendor yourself. Two ways, in Authentication → **Users** → **Add user**:
+
+**A. Create new user (simplest).**
+1. Enter the vendor's email. Leave the password empty if allowed, or use a long random one; the vendor never needs it.
+2. Tick **Auto Confirm User**, then click **Create user**. No email is sent.
+3. Tell the vendor to open the dashboard's `/login` and enter that email. They get the usual magic link, then fill in onboarding.
+
+**B. Send invitation.**
+1. Enter the vendor's email and click **Send invitation**. Supabase emails an invite.
+2. First, edit the **Invite user** template (Authentication → Emails → Templates) so its link is:
+   ```html
+   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">Open your Chat2Shop dashboard</a>
+   ```
+   With the default template, the vendor lands on the home page without being signed in.
+
+Either way, until custom SMTP is set up (roadmap D-10a), Supabase only emails members of your Supabase organisation, at most 2 emails an hour. To remove a vendor, delete their user here. That deletes their vendor row and all their data.
+
+Someone who is not invited sees "This email has not been invited yet" on `/login`, and no email is sent.
 
 ## Later migrations
 

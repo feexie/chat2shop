@@ -30,7 +30,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-03 Money helpers.** `web/lib/money.ts` with `formatNaira(kobo)` and `dealPriceKobo(priceKobo, discountPct)`; shared cases in `docs/money_cases.json`.
   - Accept: unit tests cover zero, rounding, 1% and 90% discounts, large amounts; all money in the UI uses these helpers.
 
-- [ ] **D-04 Sign-in and onboarding.** Supabase email magic link. First sign-in creates a `vendors` row via an onboarding form: business name, WhatsApp number (Nigerian format, validated), city, consent checkbox (NDPA notice text).
+- [x] **D-04 Sign-in and onboarding.** Supabase email magic link. First sign-in creates a `vendors` row via an onboarding form: business name, WhatsApp number (Nigerian format, validated), city, consent checkbox (NDPA notice text).
   - Accept: new user can sign in, finish onboarding, sign out and back in; consent time stored; protected routes redirect to `/login`.
 
 - [ ] **D-05 Categories.** Create, rename, delete (blocked if it has products).
@@ -50,6 +50,9 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **D-10 Settings.** Reply mode (draft or auto, default draft), business hours, delivery note, low-stock threshold, and placeholders for channel and payment connections (status only).
   - Accept: settings saved and reloaded; draft is the default for new vendors.
+
+- [ ] **D-10a Custom sign-in email.** Set up Resend as Supabase's custom SMTP with Yusuf's own sending domain (DNS records for SPF and DKIM), so invited vendors outside the Supabase organisation get sign-in links and the 2-emails-an-hour limit is lifted. Free tier first; ask before any paid plan. Update the email templates' sender name to Chat2Shop.
+  - Accept: a magic link and an invite reach an address outside the Supabase organisation; `supabase/README.md` documents the setup.
 
 - [ ] **D-11 Deploy.** Deploy `web/` to Vercel (free), connected to Supabase. Add the production URL to `README.md`.
   - Accept: Yusuf can sign in on his phone at the live URL and add a product.

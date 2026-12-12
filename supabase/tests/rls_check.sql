@@ -33,9 +33,9 @@ begin
      'rls-test-a@example.com', '', '{}', '{}', now(), now(), '', '', '', ''),
     ('00000000-0000-0000-0000-000000000000', user_b, 'authenticated', 'authenticated',
      'rls-test-b@example.com', '', '{}', '{}', now(), now(), '', '', '', '');
-  insert into public.vendors (id, auth_user_id, business_name, city, whatsapp_phone, consent_at) values
-    (vendor_a, user_a, 'RLS Test A', 'Lagos', '2348000000001', now()),
-    (vendor_b, user_b, 'RLS Test B', 'Kano',  '2348000000002', now());
+  insert into public.vendors (id, auth_user_id, business_name, city, whatsapp_phone, consent_at, consent_version) values
+    (vendor_a, user_a, 'RLS Test A', 'Lagos', '2348000000001', now(), '2'),
+    (vendor_b, user_b, 'RLS Test B', 'Kano',  '2348000000002', now(), '2');
   insert into public.categories (id, vendor_id, name) values
     (cat_a, vendor_a, 'Test A'), (cat_b, vendor_b, 'Test B');
   insert into public.products (id, vendor_id, category_id, name, price_kobo, stock) values

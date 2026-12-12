@@ -78,7 +78,7 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 
 | Table | Key columns |
 | --- | --- |
-| `vendors` | `auth_user_id`, `business_name`, `city`, `whatsapp_phone`, `reply_mode` (`draft` or `auto`), `business_hours` jsonb, `delivery_note`, `low_stock_threshold` int default 2, `consent_at` |
+| `vendors` | `auth_user_id`, `business_name`, `city`, `whatsapp_phone`, `reply_mode` (`draft` or `auto`), `business_hours` jsonb, `delivery_note`, `low_stock_threshold` int default 2, `consent_at`, `consent_version` (data notice version, `web/lib/consent.ts`) |
 | `channel_accounts` | `vendor_id`, `channel` (`whatsapp`, `instagram`, `messenger`), `external_id` (phone number id, IG account id, page id), `status` |
 | `gateway_accounts` | `vendor_id`, `gateway` (`opay`), `merchant_id`, `status`; secrets stored in Supabase Vault or encrypted, never in plain columns |
 | `categories` | `vendor_id`, `name` |
