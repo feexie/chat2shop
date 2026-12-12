@@ -48,10 +48,10 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-09 Orders list.** Table of orders with status badges and filters (status, date, channel), using seed data until Phase 3.
   - Accept: matches the prototype's look; empty state; phone-width layout scrolls cleanly.
 
-- [ ] **D-10 Settings.** Reply mode (draft or auto, default draft), business hours, delivery note, low-stock threshold, and placeholders for channel and payment connections (status only).
+- [x] **D-10 Settings.** Reply mode (draft or auto, default draft), business hours, delivery note, low-stock threshold, and placeholders for channel and payment connections (status only).
   - Accept: settings saved and reloaded; draft is the default for new vendors.
 
-- [ ] **D-10a Custom sign-in email.** Set up Resend as Supabase's custom SMTP with Yusuf's own sending domain (DNS records for SPF and DKIM), so invited vendors outside the Supabase organisation get sign-in links and the 2-emails-an-hour limit is lifted. Free tier first; ask before any paid plan. Update the email templates' sender name to Chat2Shop.
+- [ ] **D-10a Custom sign-in email.** *Deferred (12 Dec 2026): no sending domain yet. Skip it until Yusuf has one; it must be done before vendors outside the Supabase organisation are invited.* Set up Resend as Supabase's custom SMTP with Yusuf's own sending domain (DNS records for SPF and DKIM), so invited vendors outside the Supabase organisation get sign-in links and the 2-emails-an-hour limit is lifted. Free tier first; ask before any paid plan. Update the email templates' sender name to Chat2Shop.
   - Accept: a magic link and an invite reach an address outside the Supabase organisation; `supabase/README.md` documents the setup.
 
 - [ ] **D-11 Deploy.** Deploy `web/` to Vercel (free), connected to Supabase. Add the production URL to `README.md`.
@@ -78,6 +78,9 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **A-06 Product search.** `search_products` using Postgres full-text plus `pg_trgm` over name, description, category, colours.
   - Accept: queries like "blue gown", "ankara midi navy", "dat red shoe size 42" find the right seed products in tests.
+
+- [ ] **A-06a Delivery fee.** Add `vendors.delivery_fee_kobo` (integer kobo, null means not set, 0 means free) as one flat fee; zones come later. Settings gets a "Delivery fee" field in ₦, read and stored with the shared money helpers. `get_business_info` returns it as a slot (`{{delivery_fee}}`), never as text. Must be done before the agent goes live (Gate 2).
+  - Accept: migration and RLS tests pass; the fee saves and reloads as integer kobo; a guard test shows an amount typed into the delivery note (for example "Delivery ₦2,000") is blocked, while `{{delivery_fee}}` is filled from the database.
 
 - [ ] **A-07 Agent core.** LLM call on Groq with the tools in `docs/AGENT_SPEC.md`, system prompt in `api/app/agent/prompts.py`, conversation memory (last 20 messages), price slots, composer and guard.
   - Accept: the guard blocks any unslotted price (tests with tricky cases: "15k", "N15,000", "₦15000", "fifteen thousand naira"); sizes and quantities are not blocked.

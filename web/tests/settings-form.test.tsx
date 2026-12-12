@@ -80,3 +80,9 @@ test("errors are shown by their fields and everything typed stays", async () => 
   expect(field("Monday closes").value).toBe("08:00");
   expect(field("Low-stock alert").value).toBe("many");
 });
+
+test("the delivery note says fees get their own field, and the note is described by that hint", () => {
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  const hint = screen.getByText("Describe how delivery works. Delivery fees will have their own field.");
+  expect(field("Delivery note").getAttribute("aria-describedby")).toBe(hint.id);
+});

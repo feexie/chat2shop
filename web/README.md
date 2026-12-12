@@ -86,6 +86,7 @@ Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-
 `/dashboard/settings` (D-10) saves reply mode, business hours, delivery note and low-stock threshold.
 - These four columns are the only ones `updateSettings` writes, and RLS `vendors_update_own` limits it to the vendor's own row.
 - New vendors get `reply_mode = 'draft'` from the column default; onboarding never sets it, and a test checks that.
+- The delivery note is text only. Its hint says delivery fees will have their own field: the agent never quotes a ₦ amount from the note (`docs/AGENT_SPEC.md` section 3), and `delivery_fee_kobo` comes in roadmap A-06a.
 - The business hours format is described in `lib/settings.ts`. Connections show status only, read from `channel_accounts` and `gateway_accounts`.
 
 ## Forms with server actions (React 19)

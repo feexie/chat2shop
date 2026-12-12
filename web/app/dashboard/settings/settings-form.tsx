@@ -130,7 +130,7 @@ export function SettingsForm({ initial, hoursSet }: { initial: SettingsValues; h
             Delivery note
           </label>
           <p id="delivery_note-hint" className="text-sm text-gray-600">
-            Your assistant shares this when buyers ask about delivery. Where you deliver and how long it takes.
+            Describe how delivery works. Delivery fees will have their own field.
           </p>
           <textarea
             id="delivery_note"
