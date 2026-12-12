@@ -7,7 +7,8 @@ Next.js (App Router, TypeScript strict, Tailwind CSS 4) dashboard where vendors 
 ```
 web/
   app/            # routes (App Router): / landing, /login, /auth/confirm,
-                  #   /onboarding, /dashboard (layout with nav), /dashboard/categories
+                  #   /onboarding, /dashboard (layout with nav), /dashboard/categories,
+                  #   /dashboard/products (catalogue), /dashboard/products/new
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
@@ -54,6 +55,14 @@ Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-
 - The upload happens only after the form passes validation, and the photos are removed again if saving fails.
 - Paths and URLs: `lib/photos.ts`. Bucket and policies: `supabase/migrations/003_product_photos.sql`.
 - Photos are shown with plain `<img>` (already resized), so Vercel's image optimisation quota isn't used.
+
+## Catalogue
+
+`/dashboard/products` (D-07) lists up to 200 products, newest first, from one products query (with the category name embedded) plus one query for promos running now (`lib/products.ts`).
+- Filters live in the URL (`?q=&category=&status=`). The status filter uses what buyers see (`shownStatus` in `lib/catalogue.ts`): hidden first, then sold out when the status is sold_out or stock is 0.
+- Deal prices come from `dealPriceKobo` for the category's running promo (`starts_at <= now < ends_at`).
+- Quick edit changes price and stock with the same rules as the product form (`checkPrice`, `checkStock`).
+- To try it with 50 products, see `supabase/tests/catalogue_load_add.sql` and `catalogue_load_remove.sql`.
 
 ## Money
 

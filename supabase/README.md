@@ -9,6 +9,7 @@ supabase/
   migrations/003_product_photos.sql   # Storage bucket product-photos and its upload policies
   seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
+  tests/catalogue_load_add.sql / catalogue_load_remove.sql  # 50 test products in your shop, and removing them
 ```
 
 ## Apply to your Supabase project (SQL Editor, no install needed)

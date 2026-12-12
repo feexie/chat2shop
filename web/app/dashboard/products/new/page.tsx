@@ -102,6 +102,9 @@ function SavedCard({ product }: { product: Saved }) {
         <p className="text-sm text-gray-700">
           {formatNaira(product.price_kobo)} · {product.stock} in stock
         </p>
+        <Link href="/dashboard/products" className="text-sm font-semibold text-brand hover:text-brand-dark">
+          See all products
+        </Link>
       </div>
     </section>
   );

@@ -21,8 +21,8 @@ async function Welcome() {
         <Link href="/dashboard/categories" className="font-semibold text-brand hover:text-brand-dark">
           Set up your categories →
         </Link>
-        <Link href="/dashboard/products/new" className="font-semibold text-brand hover:text-brand-dark">
-          Add a product →
+        <Link href="/dashboard/products" className="font-semibold text-brand hover:text-brand-dark">
+          See your products →
         </Link>
       </p>
     </section>

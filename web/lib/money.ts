@@ -116,3 +116,16 @@ export function parseNairaToKobo(input: string): number | null {
   const kobo = (match[2] ?? "").padEnd(2, "0");
   return Number(naira) * 100 + Number(kobo);
 }
+
+/**
+ * Kobo as the plain number a vendor would type into a price field, so an
+ * edit form can be pre-filled: 2400000 -> "24000", 2400050 -> "24000.50".
+ * parseNairaToKobo(koboToNairaInput(k)) === k for every valid amount.
+ */
+export function koboToNairaInput(kobo: number): string {
+  assertKobo(kobo, "kobo");
+  if (kobo < 0) throw new RangeError(`kobo must not be negative, got ${kobo}`);
+  const naira = BigInt(kobo) / KOBO_PER_NAIRA;
+  const rest = BigInt(kobo) % KOBO_PER_NAIRA;
+  return rest === 0n ? naira.toString() : `${naira}.${rest.toString().padStart(2, "0")}`;
+}

@@ -36,7 +36,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-05 Categories.** Create, rename, delete (blocked if it has products).
   - Accept: CRUD works on a phone-width screen; empty-state message; RLS respected.
 
-- [ ] **D-06 Add product from photo.** Upload a photo to Supabase Storage (resize to max 1600 px on the client), then a form: name, category, description, price (₦, stored as kobo), sizes, colours, stock, status.
+- [x] **D-06 Add product from photo.** Upload a photo to Supabase Storage (resize to max 1600 px on the client), then a form: name, category, description, price (₦, stored as kobo), sizes, colours, stock, status.
   - Accept: product saved with photo; validation errors are clear; price stored as integer kobo; works from a phone camera.
 
 - [ ] **D-07 Catalogue.** Grid of products with photo, name, price, deal price (if a promo is active), stock; search by name; filter by category and status; quick edit of price and stock from the grid.

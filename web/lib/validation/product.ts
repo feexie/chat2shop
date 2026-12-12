@@ -87,6 +87,33 @@ function listError(items: string[], what: string): string | undefined {
   return undefined;
 }
 
+/** A typed price: integer kobo, above zero, at most PRODUCT_LIMITS.priceMaxKobo. */
+export function checkPrice(text: string): { ok: true; kobo: number } | { ok: false; error: string } {
+  if (text.trim() === "") return { ok: false, error: "Enter the price." };
+  const kobo = parseNairaToKobo(text);
+  if (kobo === null) {
+    return { ok: false, error: "Enter the price in naira, for example 24000 or 24,000." };
+  }
+  if (kobo <= 0) return { ok: false, error: "The price must be more than zero." };
+  if (kobo > PRODUCT_LIMITS.priceMaxKobo) {
+    return { ok: false, error: "That price looks too high. Check the number of zeros." };
+  }
+  return { ok: true, kobo };
+}
+
+/** A typed stock count: a whole number from 0 to PRODUCT_LIMITS.stockMax. */
+export function checkStock(text: string): { ok: true; stock: number } | { ok: false; error: string } {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return { ok: false, error: "Enter how many you have, as a whole number (0 or more)." };
+  }
+  const stock = Number(trimmed);
+  if (stock > PRODUCT_LIMITS.stockMax) {
+    return { ok: false, error: "Stock can be at most 100,000." }; // PRODUCT_LIMITS.stockMax
+  }
+  return { ok: true, stock };
+}
+
 /** vendorId: the signed-in vendor; the photo must be in their folder. */
 export function validateProduct(input: ProductInput, vendorId: string): ProductResult {
   const errors: Partial<Record<ProductField, string>> = {};
@@ -102,13 +129,9 @@ export function validateProduct(input: ProductInput, vendorId: string): ProductR
   if (description.length > PRODUCT_LIMITS.descriptionMax)
     errors.description = `Keep the description under ${PRODUCT_LIMITS.descriptionMax} characters.`;
 
-  const priceKobo = parseNairaToKobo(input.price);
-  if (input.price.trim() === "") errors.price = "Enter the price.";
-  else if (priceKobo === null)
-    errors.price = "Enter the price in naira, for example 24000 or 24,000.";
-  else if (priceKobo <= 0) errors.price = "The price must be more than zero.";
-  else if (priceKobo > PRODUCT_LIMITS.priceMaxKobo)
-    errors.price = "That price looks too high. Check the number of zeros.";
+  const price = checkPrice(input.price);
+  if (!price.ok) errors.price = price.error;
+  const priceKobo = price.ok ? price.kobo : null;
 
   const sizes = parseList(input.sizes);
   const sizesError = listError(sizes, "sizes");
@@ -118,11 +141,9 @@ export function validateProduct(input: ProductInput, vendorId: string): ProductR
   const coloursError = listError(colours, "colours");
   if (coloursError) errors.colours = coloursError;
 
-  const stockText = input.stock.trim();
-  const stock = Number(stockText);
-  if (!/^\d+$/.test(stockText)) errors.stock = "Enter how many you have, as a whole number (0 or more).";
-  else if (stock > PRODUCT_LIMITS.stockMax)
-    errors.stock = "Stock can be at most 100,000."; // PRODUCT_LIMITS.stockMax
+  const stockCheck = checkStock(input.stock);
+  if (!stockCheck.ok) errors.stock = stockCheck.error;
+  const stock = stockCheck.ok ? stockCheck.stock : 0;
 
   if (!(PRODUCT_STATUSES as readonly string[]).includes(input.status))
     errors.status = "Choose a status.";

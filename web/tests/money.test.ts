@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import cases from "../../docs/money_cases.json";
-import { dealPriceKobo, formatNaira, parseNairaToKobo } from "../lib/money";
+import { dealPriceKobo, formatNaira, koboToNairaInput, parseNairaToKobo } from "../lib/money";
 
 // Shared cases: api/app/money.py must pass the same file.
 describe("formatNaira (shared cases)", () => {
@@ -42,6 +42,27 @@ describe("parseNairaToKobo (shared cases)", () => {
     for (const kobo of [0, 1, 50, 2400000, 2400050, 123456789]) {
       expect(parseNairaToKobo(formatNaira(kobo))).toBe(kobo);
     }
+  });
+});
+
+describe("koboToNairaInput", () => {
+  test.each([
+    [0, "0"],
+    [1, "0.01"],
+    [50, "0.50"],
+    [2400000, "24000"],
+    [2400050, "24000.50"],
+    [999999999999900, "9999999999999"],
+  ])("%i -> %s", (kobo, expected) => expect(koboToNairaInput(kobo)).toBe(expected));
+
+  test("round-trips through parseNairaToKobo", () => {
+    for (const kobo of [1, 99, 100, 12345, 2400050, 5_000_000_000]) {
+      expect(parseNairaToKobo(koboToNairaInput(kobo))).toBe(kobo);
+    }
+  });
+
+  test.each([-1, 1.5, NaN])("rejects %s", (kobo) => {
+    expect(() => koboToNairaInput(kobo)).toThrow(RangeError);
   });
 });
 
