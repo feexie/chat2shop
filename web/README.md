@@ -8,7 +8,8 @@ Next.js (App Router, TypeScript strict, Tailwind CSS 4) dashboard where vendors 
 web/
   app/            # routes (App Router): / landing, /login, /auth/confirm,
                   #   /onboarding, /dashboard (layout with nav), /dashboard/categories,
-                  #   /dashboard/products (catalogue), /dashboard/products/new
+                  #   /dashboard/products (catalogue), /dashboard/products/new,
+                  #   /dashboard/promos
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
   tests/          # Vitest tests (*.test.ts / *.test.tsx)
@@ -63,6 +64,14 @@ Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-
 - Deal prices come from `dealPriceKobo` for the category's running promo (`starts_at <= now < ends_at`).
 - Quick edit changes price and stock with the same rules as the product form (`checkPrice`, `checkStock`).
 - To try it with 50 products, see `supabase/tests/catalogue_load_add.sql` and `catalogue_load_remove.sql`.
+
+## Promos
+
+`/dashboard/promos` (D-08): one discount (1 to 90%) per category at a time, with start and end in Nigeria time.
+- Times are typed and shown as WAT, a fixed UTC+1 (Nigeria has no daylight saving), and stored as UTC `timestamptz` (`lib/promos.ts`).
+- A promo runs while `starts_at <= now < ends_at`, the same half-open range as the database constraint `promos_no_overlap`. Back-to-back promos are allowed.
+- Saving checks for an overlap first, to name the clashing promo. The constraint (error 23P01) still decides if two saves race.
+- "End now" sets a running promo's `ends_at` to now, keeping it as history. "Cancel" deletes a scheduled one. Ended promos are never listed or priced.
 
 ## Money
 

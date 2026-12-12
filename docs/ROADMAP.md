@@ -39,7 +39,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-06 Add product from photo.** Upload a photo to Supabase Storage (resize to max 1600 px on the client), then a form: name, category, description, price (₦, stored as kobo), sizes, colours, stock, status.
   - Accept: product saved with photo; validation errors are clear; price stored as integer kobo; works from a phone camera.
 
-- [ ] **D-07 Catalogue.** Grid of products with photo, name, price, deal price (if a promo is active), stock; search by name; filter by category and status; quick edit of price and stock from the grid.
+- [x] **D-07 Catalogue.** Grid of products with photo, name, price, deal price (if a promo is active), stock; search by name; filter by category and status; quick edit of price and stock from the grid.
   - Accept: 50 products load fast; quick edit saves; sold-out shown when stock is 0.
 
 - [ ] **D-08 Promo.** Set one discount per category with start and end time; show active and scheduled promos; deal price shown in the catalogue.

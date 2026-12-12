@@ -83,7 +83,7 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 | `gateway_accounts` | `vendor_id`, `gateway` (`opay`), `merchant_id`, `status`; secrets stored in Supabase Vault or encrypted, never in plain columns |
 | `categories` | `vendor_id`, `name` |
 | `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` bigint, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path` (Storage bucket `product-photos`: `<vendor_id>/<uuid>.jpg`, max 1600 px, plus `<uuid>-thumb.jpg` at 400 px; public read, writes only to the vendor's own folder), `search` tsvector |
-| `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one active promo per category |
+| `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one promo per category at any moment (`[starts_at, ends_at)` ranges may not overlap; times shown in WAT, UTC+1) |
 | `buyers` | `vendor_id`, `channel`, `channel_user_id`, `display_name` |
 | `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
 | `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`), `body`, `transcript`, `status` (`draft`, `sent`, `rejected`, `failed`), `channel_message_id` |

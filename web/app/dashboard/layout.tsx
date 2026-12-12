@@ -23,6 +23,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           <NavLink href="/dashboard">Home</NavLink>
           <NavLink href="/dashboard/categories">Categories</NavLink>
           <NavLink href="/dashboard/products">Products</NavLink>
+          <NavLink href="/dashboard/promos">Promos</NavLink>
         </nav>
       </header>
       <main className="flex flex-col gap-6">{children}</main>
