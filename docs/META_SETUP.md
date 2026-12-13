@@ -61,7 +61,9 @@ It should print `12345`. With a wrong token you get `Forbidden` (403).
    - Verify token: your `META_VERIFY_TOKEN`.
    - Click **Verify and save**. Meta calls our `GET`, and it must succeed. This is A-02's acceptance check.
 4. Still on Configuration, under **Webhook fields**, subscribe to **`messages`**.
-5. Test: send "hi" from your phone to the test number. In Vercel → chat2shop-api → Logs you should see a `meta_event_received` line with `"object": "whatsapp_business_account"`. It shows counts only, never the message.
+5. **Subscribe the WhatsApp Business Account (WABA) to the app.** If the app is published, the callback is verified and `messages` is subscribed but real messages still never arrive, the WABA is probably not subscribed to the app. Check with `GET /<WABA_ID>/subscribed_apps` (the app should be listed). If it is missing, run `POST /<WABA_ID>/subscribed_apps` with a System User token that has `whatsapp_business_management` on that WABA. Also check `GET /<PHONE_NUMBER_ID>?fields=webhook_configuration`: an override callback set there takes the place of the app-level callback URL.
+   - Docs: https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps/ and https://developers.facebook.com/docs/whatsapp/embedded-signup/webhooks/override
+6. Test: send "hi" from your phone to the test number. In Vercel → chat2shop-api → Logs you should see a `meta_event_received` line with `"object": "whatsapp_business_account"`. It shows counts only, never the message.
 
 What we receive: `object` = `whatsapp_business_account`, with messages under `entry[].changes[].value.messages`.
 - Meta retries failed deliveries for up to 7 days and may send duplicates. A-03 ignores duplicates by message id.

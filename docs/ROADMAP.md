@@ -74,9 +74,9 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
   - Accept: fixture payloads for all three channels parse correctly (tests); duplicates ignored.
   - Done 13 Dec 2026: `api/app/channels/normalise.py`, `store.py`, migration `004_ingest_messages.sql` (checked by `supabase/tests/ingest_check.sql`). Yusuf must run 004 in Supabase before live messages are stored.
 
-- [ ] **A-04 Send adapters.** Send text and image (product card) on each channel; record `sent` or `failed`; count outgoing messages in `usage_counters`.
+- [x] **A-04 Send adapters.** Send text and image (product card) on each channel; record `sent` or `failed`; count outgoing messages in `usage_counters`.
   - Accept: a test message reaches Yusuf's own WhatsApp, Instagram and Messenger test accounts.
-  - Status (13 Dec 2026): code built and tested with Meta mocked (`api/app/channels/send.py`, migration `005_send_messages.sql`, checked by `supabase/tests/send_check.sql`). Not ticked: the live sends need the send tokens and migration 005 in Supabase.
+  - Status (14 Dec 2026): ticked on Yusuf's instruction after the live WhatsApp text send passed (stored as `sent` with Meta's message id, counted in `usage_counters`). **Follow-up, still open:** live sends on Instagram and Messenger (need `INSTAGRAM_ACCESS_TOKEN` and `META_PAGE_ACCESS_TOKEN`), and a live image send.
 
 - [ ] **A-05 Voice notes.** Download media from the channel, transcribe with Whisper on Groq, store the transcript.
   - Accept: 10 sample Pidgin voice notes transcribe; transcripts stored; failures fall back to "Abeg type am for me".
