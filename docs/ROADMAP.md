@@ -65,9 +65,10 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
   - Accept: `pytest` passes; `/health` returns ok locally and on the Vercel API URL.
   - Changed 13 Dec 2026: Vercel instead of Render, because Render needs a credit card for new accounts and its free plan sleeps (bad for Meta webhooks).
 
-- [ ] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
+- [x] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
   - Accept: Meta's webhook verification succeeds; requests with a bad signature get 401; tests for both.
   - Status (13 Dec 2026, evening): Verify and save succeeded (Vercel log `meta_subscription_verified`, 200, from `facebookplatform/1.0` at 18:16 UTC) and a bad signature gets 401 in production. Not ticked yet, as Yusuf asked to tick only once a signed event from Meta is seen: the 2 test events shown in Meta's dashboard never reached Vercel (no POST from Meta in the request log). Waiting for one test event to arrive with 200.
+  - Ticked 13 Dec 2026 (Yusuf): the written criteria are met. Migration 004 is applied and the WhatsApp test number is linked to a vendor.
 
 - [x] **A-03 Normalise and store messages.** Parse WhatsApp, Instagram and Messenger payloads into one internal schema; upsert buyers and conversations; store messages; ignore duplicates by channel message id.
   - Accept: fixture payloads for all three channels parse correctly (tests); duplicates ignored.
@@ -75,6 +76,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **A-04 Send adapters.** Send text and image (product card) on each channel; record `sent` or `failed`; count outgoing messages in `usage_counters`.
   - Accept: a test message reaches Yusuf's own WhatsApp, Instagram and Messenger test accounts.
+  - Status (13 Dec 2026): code built and tested with Meta mocked (`api/app/channels/send.py`, migration `005_send_messages.sql`, checked by `supabase/tests/send_check.sql`). Not ticked: the live sends need the send tokens and migration 005 in Supabase.
 
 - [ ] **A-05 Voice notes.** Download media from the channel, transcribe with Whisper on Groq, store the transcript.
   - Accept: 10 sample Pidgin voice notes transcribe; transcripts stored; failures fall back to "Abeg type am for me".

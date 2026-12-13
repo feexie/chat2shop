@@ -115,3 +115,42 @@ In development mode, only people with a role on the app (admin, developer, teste
 - We hash the **raw bytes exactly as received**. Meta signs the escaped-unicode form it sends, so re-encoded JSON would not match.
 - A missing or wrong signature gets **401** and is never processed.
 - Payloads hold buyers' messages and phone numbers. Never log them (NDPA): log counts and ids only.
+
+## 9. Sending messages (A-04)
+
+The code is `api/app/channels/send.py`. Checked against Meta's docs on 13 Dec 2026 (Graph API v27.0):
+
+- WhatsApp: https://developers.facebook.com/docs/whatsapp/cloud-api/reference/messages and https://developers.facebook.com/docs/whatsapp/access-tokens
+- Messenger: https://developers.facebook.com/docs/messenger-platform/send-messages/
+- Instagram: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/messaging-api
+
+### Tokens (Vercel → chat2shop-api → Settings → Environment Variables, Production)
+
+| Variable | Token | Permissions |
+| --- | --- | --- |
+| `WHATSAPP_ACCESS_TOKEN` | **System User token** (Business settings → Users → System users → Add, Admin; Assign assets → your app with "Manage app", and the WhatsApp account; Generate token, pick the app, choose the longest expiry offered) | `whatsapp_business_messaging`, `whatsapp_business_management`, `business_management` |
+| `META_PAGE_ACCESS_TOKEN` | Page access token for your test Page (Messenger settings → Generate token) | `pages_messaging` |
+| `INSTAGRAM_ACCESS_TOKEN` | Instagram User access token (Instagram API with Instagram Login; app dashboard → Instagram → API setup → Generate token) | `instagram_business_basic`, `instagram_business_manage_messages` |
+
+- The **temporary token** on WhatsApp → API Setup works for a quick test, but Meta says user tokens expire within hours. A send with an expired token is recorded as failed with `meta_190`. Use the System User token for anything that must keep working.
+- After changing a variable, redeploy the API (Deployments → ⋯ → Redeploy) so it is read.
+- These are pilot tokens: one per channel. When vendors connect their own accounts (O-03), each vendor's tokens go to Supabase Vault instead.
+
+### The 24-hour rule
+
+A business can send a free-form message (text or image) only within **24 hours of the buyer's last message**. Each new buyer message restarts the 24 hours.
+- **WhatsApp:** after 24 hours only pre-approved **template** messages are allowed. Anything else gets error **131047**.
+- **Messenger and Instagram:** after 24 hours only **tagged** messages are allowed (for example the Human Agent tag, up to 7 days, for a real person replying).
+
+The API checks the window before calling Meta. A late message is stored as `failed` with `send_error = outside_24h_window` and never sent. We have no templates or tags yet.
+
+So for a live test, **message the shop from your test account first**, then send within 24 hours.
+
+### Live test (A-04 acceptance)
+
+1. Message the shop's test number, Page or Instagram account from your own account.
+2. In Supabase → Table Editor → `conversations`, copy that conversation's `id` and `vendor_id`.
+3. In `api/` with `api/.env` holding the Supabase keys and the token (MSYS2; in PowerShell use `.venv\Scripts\python`):
+   `.venv/Scripts/python -m app.send_test VENDOR_ID CONVERSATION_ID --text "Test from Chat2Shop"`
+   Expect `sent: message <id>`. Then try an image: `--image https://feexie.github.io/chat2shop/assets/icon-1024.png --caption "Test"`.
+4. Check: the message arrives on your phone; `messages` has a row with direction `out`, status `sent`; `usage_counters` shows `messages_out` 1 more for this month and channel.

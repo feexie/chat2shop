@@ -14,6 +14,8 @@ Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webho
 | `app/channels/meta_webhook.py` | `GET` and `POST /webhooks/meta`: Meta verification and signed events (setup: `docs/META_SETUP.md`) |
 | `app/channels/normalise.py` | WhatsApp, Instagram and Messenger payloads into one `IncomingMessage` shape |
 | `app/channels/store.py` | Stores incoming messages through the database function `ingest_incoming_message` (migration 004) |
+| `app/channels/send.py` | Sends text and images on WhatsApp, Messenger and Instagram; checks the 24-hour rule; records `sent` or `failed` and counts usage (migration 005) |
+| `app/send_test.py` | `python -m app.send_test VENDOR_ID CONVERSATION_ID --text "..."`: one live test send |
 | `app/log.py` | JSON logs to stdout. Never log message text, phone numbers, names, query strings or bodies |
 | `tests/` | pytest tests |
 | `pyproject.toml` | What Vercel installs (`dependencies`), the Vercel entrypoint (`[tool.vercel] entrypoint = "app.main:app"`), pytest and ruff settings |

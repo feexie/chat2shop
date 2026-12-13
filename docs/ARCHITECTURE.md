@@ -109,7 +109,7 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 | `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one promo per category at any moment (`[starts_at, ends_at)` ranges may not overlap; times shown in WAT, UTC+1) |
 | `buyers` | `vendor_id`, `channel`, `channel_user_id` (WhatsApp: business-scoped user id (BSUID), or the number if Meta sends no BSUID; Messenger PSID; Instagram IGSID), `display_name`, `phone` (WhatsApp number when Meta sends it; buyers with usernames may have none) |
 | `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
-| `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`, `other` for video, stickers, locations and the like), `body` (text, button title or caption), `transcript`, `media_id` (WhatsApp media id or Instagram/Messenger attachment URL) and `media_mime`, `status` (`draft`, `sent`, `rejected`, `failed`; null for incoming), `channel_message_id` (required for incoming; unique per vendor, so duplicate deliveries are ignored) |
+| `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`, `other` for video, stickers, locations and the like), `body` (text, button title or caption), `transcript`, `media_id` (WhatsApp media id or Instagram/Messenger attachment URL) and `media_mime`, `status` (`draft`, `sent`, `rejected`, `failed`; null for incoming), `send_error` (short code when an outgoing message failed, e.g. `outside_24h_window`, `meta_131047`), `channel_message_id` (required for incoming; unique per vendor, so duplicate deliveries are ignored). Outgoing images keep their URL in `media_id` |
 | `orders` | `vendor_id`, `buyer_id`, `conversation_id`, `product_id`, `size`, `colour`, `qty`, `unit_price_kobo`, `discount_pct`, `amount_kobo`, `status` (`held`, `awaiting_payment`, `paid`, `cancelled`, `expired`), `hold_expires_at`, `gateway`, `gateway_reference`, `pay_account_number`, `pay_bank_name`, `paid_at` |
 | `payment_events` | `order_id`, `gateway`, `event_id` (unique, for idempotency), `payload` jsonb, `signature_ok` bool, `status_check` text, `received_at` |
 | `alerts` | `vendor_id`, `kind` (`paid`, `unconfirmed_claim`, `low_stock`, `draft_waiting`), `order_id`, `sent_at` |
@@ -148,6 +148,13 @@ See `.env.example`. Never commit `.env`.
 4. Agent runs with tools (see `AGENT_SPEC.md`); output is a reply plan with text and price slots.
 5. Composer fills slots from the database; guard checks for any amount not from the database.
 6. Draft mode: store as draft and alert the vendor. Auto mode: send, store as sent, increment usage counter.
+
+**Sending (A-04, `api/app/channels/send.py`, migration 005)**
+1. `outgoing_target(vendor_id, conversation_id)` gives the channel, our connected account id, the buyer's ids and when the buyer last wrote. No row means the conversation is not this vendor's.
+2. **24-hour customer-service window.** A free-form message (text, image) may only be sent within 24 hours of the buyer's last message; each buyer message restarts the 24 hours. After that WhatsApp accepts only approved templates (error 131047), and Messenger and Instagram only tagged messages (Human Agent tag: up to 7 days). We check this before calling Meta and record `outside_24h_window`. Templates and tags are not built yet, so later replies go to the vendor (A-08, A-09).
+3. One Graph API call: WhatsApp `graph.facebook.com/{v}/{phone_number_id}/messages` (to the number when known, else to the BSUID), Messenger `graph.facebook.com/{v}/{page_id}/messages` (Page token), Instagram `graph.instagram.com/{v}/{ig_id}/messages` (Instagram Login token). No automatic retry, so a buyer never gets a message twice.
+4. `record_outgoing_message` stores the message as `sent` (with Meta's id) or `failed` (with a short error code) and, when sent, adds 1 to `usage_counters` for the vendor, month (Lagos time) and channel, in one transaction.
+5. Pilot tokens come from env (`WHATSAPP_ACCESS_TOKEN`, `META_PAGE_ACCESS_TOKEN`, `INSTAGRAM_ACCESS_TOKEN`); per-vendor tokens move to Supabase Vault when vendors connect their own accounts (O-03).
 
 **Order → payment**
 1. Agent calls `hold_item` → order `held`, stock reserved, `hold_expires_at = now + 30 min`.

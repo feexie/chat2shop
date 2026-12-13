@@ -35,6 +35,18 @@ class Settings(BaseSettings):
     # random string, also typed into the Meta app's webhook settings.
     meta_app_secret: SecretStr = SecretStr("")
     meta_verify_token: SecretStr = SecretStr("")
+    # Graph API version for sending (task A-04). Checked 13 Dec 2026.
+    meta_graph_api_version: str = "v27.0"
+
+    # Send tokens (task A-04). Pilot only: one token per channel, from env.
+    # Per-vendor tokens move to Supabase Vault with channel connection (O-03).
+    # WhatsApp: System User token with whatsapp_business_messaging.
+    whatsapp_access_token: SecretStr = SecretStr("")
+    # Messenger: Page access token with pages_messaging.
+    meta_page_access_token: SecretStr = SecretStr("")
+    # Instagram (Instagram API with Instagram Login): Instagram User access
+    # token with instagram_business_basic and instagram_business_manage_messages.
+    instagram_access_token: SecretStr = SecretStr("")
 
     @property
     def supabase_configured(self) -> bool:

@@ -8,9 +8,11 @@ supabase/
   migrations/002_consent_version.sql  # vendors.consent_version (which data notice was agreed to)
   migrations/003_product_photos.sql   # Storage bucket product-photos and its upload policies
   migrations/004_ingest_messages.sql  # message media columns, kind 'other', buyers.phone, ingest_incoming_message()
+  migrations/005_send_messages.sql    # messages.send_error, outgoing_target(), record_outgoing_message() (counts usage)
   seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products, 5 buyers, 8 orders
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
   tests/ingest_check.sql    # proves incoming messages are stored once, for the right vendor (after 004)
+  tests/send_check.sql      # proves sends are recorded for the right vendor and only sent ones are counted (after 005)
   tests/catalogue_load_add.sql / catalogue_load_remove.sql  # 50 test products in your shop, and removing them
   tests/demo_orders_add.sql / demo_orders_remove.sql        # 8 demo orders in your shop, and removing them
 ```
@@ -40,6 +42,11 @@ Then run each later migration (`002_…`, `003_…`) the same way, in number ord
 - Expected: "Success. No rows returned".
 - Check: paste all of `supabase/tests/ingest_check.sql`, click **Run** (confirm the destructive-operation warning). The result is one row: `All ingest checks passed`. Then re-run `tests/rls_check.sql`.
 - A second run fails with `column "media_id" of relation "messages" already exists`, which is harmless; the file runs in one transaction, so nothing changes.
+
+**1d. Migration 005 (sending messages).** Paste all of `supabase/migrations/005_send_messages.sql`, click **Run**.
+- Expected: "Success. No rows returned".
+- Check: paste all of `supabase/tests/send_check.sql`, click **Run** (confirm the destructive-operation warning). The result is one row: `All send checks passed`. Then re-run `tests/rls_check.sql`.
+- A second run fails with `column "send_error" of relation "messages" already exists`, which is harmless; the file runs in one transaction, so nothing changes.
 
 **2. Load the demo data (optional, safe to repeat).**
 1. **+ New query**, paste all of `supabase/seed.sql`, click **Run**.
