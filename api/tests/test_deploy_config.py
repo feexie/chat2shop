@@ -61,3 +61,5 @@ def test_vercel_json_runs_in_paris_and_skips_builds_without_api_changes():
     web = json.loads((API_DIR.parent / "web" / "vercel.json").read_text(encoding="utf-8"))
     assert config["ignoreCommand"] == web["ignoreCommand"]
     assert 'git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .' in config["ignoreCommand"]
+    # A dashboard Redeploy of the same commit must build (e.g. after changing a secret).
+    assert '[ "$VERCEL_GIT_PREVIOUS_SHA" = "$(git rev-parse HEAD)" ]; then exit 1' in config["ignoreCommand"]

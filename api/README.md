@@ -58,7 +58,7 @@ Copy the root `.env.example` to `api/.env` and fill in at least `SUPABASE_URL` a
 | Framework | FastAPI. Entrypoint `app.main:app` from `pyproject.toml` |
 | Python | 3.12, from `api/.python-version` (also Vercel's default) |
 | Region | `cdg1` (Paris), next to Supabase (eu-west-3). Set in `api/vercel.json` |
-| Builds | Only when `api/` changed since the last deploy (`ignoreCommand` in `api/vercel.json`) |
+| Builds | When `api/` changed since the last deploy, or on a Redeploy of the same commit (`ignoreCommand` in `api/vercel.json`) |
 | Git | `feexie/chat2shop`, branch `main`. Every push to `main` deploys |
 | Production URL | https://chat2shop-api.vercel.app (`/health` returns `{"status":"ok"}`) |
 
