@@ -1,7 +1,12 @@
 [project]
 name = "chat2shop-api"
 version = "0.1.0"
+# Vercel and Render both run 3.12; any 3.12+ works for local development.
 requires-python = ">=3.12"
+
+# Vercel FastAPI entrypoint: https://vercel.com/docs/frameworks/backend/fastapi
+[tool.vercel]
+entrypoint = "app.main:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

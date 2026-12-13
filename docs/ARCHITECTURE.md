@@ -9,7 +9,7 @@ Buyer (WhatsApp / Instagram / Messenger)
 Meta messaging APIs (one Meta app, webhooks)
         │
         ▼
-api/  FastAPI service (Render free tier)
+api/  FastAPI service (Vercel free tier, separate project)
   ├─ channel adapters: normalise in, send out
   ├─ speech to text (Whisper via Groq)
   ├─ agent (Meta Llama via Groq, tool calls only)
@@ -39,8 +39,25 @@ web/  Next.js vendor dashboard (Vercel free tier)
 | Speech to text | Whisper on Groq | Same provider, free tier |
 | Product matching | Postgres full-text + `pg_trgm` fuzzy search | No vector database needed at pilot size |
 | Payments | OPay merchant API (Cashier / bank transfer) | Dynamic account per order with webhook |
-| Hosting | Vercel (web), Render (api) | Free tiers |
+| Hosting | Vercel (web), Vercel (api, separate project with Root Directory `api`) | Free tiers, no card needed, no idle sleep for webhooks. Render (`render.yaml`) is a documented alternative |
 | Tests | Vitest (web), pytest (api) | Standard |
+
+### API hosting limits (Vercel Hobby, checked 13 Dec 2026)
+
+`api/` runs as one Python function on Vercel (FastAPI entrypoint `app.main:app`, Python 3.12, Fluid compute on by default for new projects). Limits that shape how we build it:
+
+| Limit | Hobby value | What it means for us |
+| --- | --- | --- |
+| Function duration | 300 s default and maximum | One request (webhook, agent turn, payment re-query) must finish in under 5 minutes. Agent turns should take seconds; set a lower `maxDuration` in `api/vercel.json` if a route needs a tighter cap |
+| Shutdown cleanup | 500 ms after SIGTERM | Don't rely on work after the response is sent. Do the work inside the request, or store it and let a scheduled job pick it up |
+| Request and response body | 4.5 MB each (streamed responses excepted) | Meta and OPay webhooks are small. Voice notes and photos are downloaded from the channel's media URL by the function, never uploaded to it |
+| Memory | 2 GB, 1 vCPU | Enough. Whisper runs on Groq, not in the function |
+| Bundle size | 500 MB uncompressed (Python) | Keep dependencies lean; tests are excluded by `api/.vercelignore` |
+| Monthly included usage | 1,000,000 invocations, 4 active CPU-hours, 360 GB-hours provisioned memory, 100 GB fast data transfer | Far above pilot traffic. If a limit is passed, Vercel pauses that feature until 30 days have passed, so watch usage in the dashboard |
+
+Sources: https://vercel.com/docs/functions/limitations, https://vercel.com/docs/functions/configuring-functions/duration, https://vercel.com/docs/fluid-compute, https://vercel.com/docs/plans/hobby, https://vercel.com/docs/frameworks/backend/fastapi.
+
+Not yet checked: whether FastAPI background tasks finish after the response on Vercel (check before A-02), and which scheduler P-05 uses (GitHub Actions cron is the free default).
 
 ## 3. Repository layout
 

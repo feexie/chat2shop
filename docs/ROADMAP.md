@@ -61,9 +61,9 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 ## Phase 2: Agent and channels
 
-- [ ] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Dockerless deploy steps for Render (free).
-  - Accept: `pytest` passes; `/health` returns ok locally and on Render.
-  - Status (13 Dec 2026): done locally; waiting for Yusuf's Render deploy (`api/README.md`) to confirm `/health` there, then tick.
+- [ ] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Deployed to Vercel (free) as a separate project with Root Directory `api`; Render steps kept as an alternative.
+  - Accept: `pytest` passes; `/health` returns ok locally and on the Vercel API URL.
+  - Changed 13 Dec 2026: Vercel instead of Render, because Render needs a credit card for new accounts and its free plan sleeps (bad for Meta webhooks).
 
 - [ ] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
   - Accept: Meta's webhook verification succeeds; requests with a bad signature get 401; tests for both.
@@ -126,7 +126,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [ ] **P-04 Confirmations and alerts.** On paid: confirm to the buyer and send the vendor "Paid and verified" with item, size, buyer and amount. Unconfirmed payment claims and low stock also alert the vendor.
   - Accept: alerts arrive on Yusuf's WhatsApp in sandbox tests; each alert stored in `alerts`.
 
-- [ ] **P-05 Expiry job.** `POST /jobs/expire-holds` (shared secret) expires unpaid holds and releases stock; scheduled every 5 minutes (free scheduler, e.g. GitHub Actions cron or Render cron if free).
+- [ ] **P-05 Expiry job.** `POST /jobs/expire-holds` (shared secret) expires unpaid holds and releases stock; scheduled every 5 minutes (free scheduler, e.g. GitHub Actions cron; check Vercel cron limits on Hobby first).
   - Accept: a held order expires after 30 minutes in a test with a shortened timer.
 
 - [ ] **P-06 Payment settings.** Dashboard flow to connect a vendor's OPay merchant account (credentials stored securely), with a test-connection button.

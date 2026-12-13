@@ -1,0 +1,41 @@
+"""The Vercel deploy settings stay as the docs require.
+
+https://vercel.com/docs/frameworks/backend/fastapi (entrypoint in pyproject.toml)
+https://vercel.com/docs/functions/runtimes/python/python-version (Python version)
+"""
+
+import importlib
+import tomllib
+from pathlib import Path
+
+from fastapi import FastAPI
+
+API_DIR = Path(__file__).resolve().parents[1]
+
+
+def test_vercel_entrypoint_is_the_fastapi_app():
+    config = tomllib.loads((API_DIR / "pyproject.toml").read_text(encoding="utf-8"))
+    entrypoint = config["tool"]["vercel"]["entrypoint"]
+    assert entrypoint == "app.main:app"
+    module, name = entrypoint.split(":")
+    assert isinstance(getattr(importlib.import_module(module), name), FastAPI)
+
+
+def test_python_is_pinned_to_3_12_in_the_vercel_root_directory():
+    assert (API_DIR / ".python-version").read_text(encoding="utf-8").strip() == "3.12"
+
+
+def test_runtime_dependencies_are_pinned():
+    lines = [
+        line.strip()
+        for line in (API_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    assert lines and all("==" in line for line in lines)
+    assert any(line.startswith("fastapi==") for line in lines)
+
+
+def test_tests_and_secrets_are_not_uploaded_to_vercel():
+    ignored = (API_DIR / ".vercelignore").read_text(encoding="utf-8").splitlines()
+    for entry in (".env", ".venv/", "tests/"):
+        assert entry in ignored

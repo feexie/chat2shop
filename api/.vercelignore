@@ -1,0 +1,9 @@
+# Not uploaded to Vercel (https://vercel.com/docs/deployments/vercel-ignore)
+.venv/
+.env
+.env.*
+tests/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+requirements-dev.txt

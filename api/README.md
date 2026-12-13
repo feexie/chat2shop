@@ -2,7 +2,7 @@
 
 Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webhooks, runs the sales agent (Llama on Groq), transcribes voice notes (Whisper on Groq), creates payment accounts and handles payment webhooks (OPay first), and sends vendor alerts. It uses the Supabase service role key, so every query must filter by `vendor_id` itself.
 
-**Status:** A-01 done locally: `GET /health`, settings from env, the Supabase client, JSON logs and tests.
+**Status:** A-01: `GET /health`, settings from env, the Supabase client, JSON logs and tests. Hosted on Vercel as project `chat2shop-api`.
 
 ## What is here
 
@@ -13,11 +13,14 @@ Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webho
 | `app/db.py` | `get_db()`: the one Supabase client, with the service role key, made on first use |
 | `app/log.py` | JSON logs to stdout. Never log message text, phone numbers, names, query strings or bodies |
 | `tests/` | pytest tests |
-| `requirements.txt` | What Render installs. `requirements-dev.txt` adds pytest and ruff |
+| `requirements.txt` | What Vercel installs. `requirements-dev.txt` adds pytest and ruff |
+| `pyproject.toml` | Vercel entrypoint (`[tool.vercel] entrypoint = "app.main:app"`), pytest and ruff settings |
+| `.python-version` | `3.12`, read by Vercel |
+| `.vercelignore` | Keeps `.venv`, `.env` and tests out of the upload |
 
 ## Run it locally
 
-Use Python 3.12 if you have it (`py -3.12`). Any Python from 3.12 up works for development; Render runs 3.12.
+Use Python 3.12 if you have it (`py -3.12`). Any Python from 3.12 up works for development; Vercel runs 3.12.
 
 PowerShell:
 
@@ -43,7 +46,37 @@ MSYS2 UCRT64 terminal: same steps, but create the venv with `python -m venv .ven
 
 Copy the root `.env.example` to `api/.env` and fill in at least `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. `/health` works without them; anything that uses the database needs them.
 
-## Deploy to Render (free, no Docker)
+## Deploy (Vercel, free)
+
+`api/` is its own Vercel project, separate from the dashboard. Docs: https://vercel.com/docs/frameworks/backend/fastapi
+
+| Setting | Value |
+| --- | --- |
+| Project | `chat2shop-api`, team `yusufs-projects-70ccf193` |
+| Root Directory | `api` |
+| Framework | FastAPI. Entrypoint `app.main:app` from `pyproject.toml` |
+| Python | 3.12, from `api/.python-version` (also Vercel's default) |
+| Git | `feexie/chat2shop`, branch `main`. Every push to `main` deploys |
+| Production URL | https://chat2shop-api.vercel.app (`/health` returns `{"status":"ok"}`) |
+
+Environment variables (Vercel → chat2shop-api → Settings → Environment Variables):
+
+| Name | Production | Preview |
+| --- | --- | --- |
+| `APP_ENV` | `production` (no `/docs`) | `development` |
+| `LOG_LEVEL` | `INFO` | `INFO` |
+| `SUPABASE_URL` | Your Supabase Project URL. Add it yourself | Same |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → secret key. Add it as **Sensitive**. Never in the `chat2shop` (web) project | Same |
+
+After changing a variable, redeploy (Deployments → ⋯ → Redeploy) so it takes effect.
+
+Preview deployments are behind Vercel sign-in (standard protection). The production URL is public, which Meta and OPay webhooks need.
+
+Limits (Hobby): each request must finish within 300 seconds, and bodies are capped at 4.5 MB. The full list is in `docs/ARCHITECTURE.md` ("API hosting limits").
+
+## Alternative: Render (not used)
+
+We host on Vercel. Render needs a credit card for new accounts and its free plan sleeps after 15 minutes idle, which is bad for Meta webhooks. These steps are kept in case that changes.
 
 The Blueprint `render.yaml` at the repo root describes the service. Render docs: https://render.com/docs/infrastructure-as-code
 
@@ -53,7 +86,6 @@ The Blueprint `render.yaml` at the repo root describes the service. Render docs:
    - `SUPABASE_URL`: your Supabase Project URL.
    - `SUPABASE_SERVICE_ROLE_KEY`: Supabase → Project Settings → API keys → the secret (service role) key. Never put it in `web/` or in Vercel.
 4. **Apply.** The first build takes a few minutes. When it is live, open `https://<your-service>.onrender.com/health`. You should see `{"status":"ok"}`.
-5. Put that URL in Vercel as `NEXT_PUBLIC_API_URL` when `web/` first calls the API (A-12).
 
 What the Blueprint sets: Python 3.12 (from `.python-version`), region Frankfurt (closest to Nigeria; can't be changed later), build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`, `APP_ENV=production` (no `/docs`).
 

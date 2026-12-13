@@ -24,7 +24,7 @@ chat2shop/
   index.html, dashboard.html, chat.html, vendor.html   # static prototype (do not modify)
   docs/          # PRD, architecture, agent spec, roadmap
   web/           # Next.js vendor dashboard (TypeScript, Tailwind), deployed to Vercel
-  api/           # Python 3.12 FastAPI service: webhooks, agent, payments, alerts; deployed to Render
+  api/           # Python 3.12 FastAPI service: webhooks, agent, payments, alerts; deployed to Vercel (project chat2shop-api)
   supabase/      # database migrations and seed data
   .env.example   # every environment variable, with comments
   PROGRESS.md    # latest build progress report

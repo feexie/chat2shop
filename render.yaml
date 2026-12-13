@@ -1,3 +1,6 @@
+# ALTERNATIVE ONLY. api/ is hosted on Vercel (see api/README.md). Kept in case we move to Render later;
+# Render needs a credit card for new accounts and its free plan sleeps after 15 minutes idle.
+#
 # Render Blueprint for api/ (free web service, no Docker).
 # Spec: https://render.com/docs/blueprint-spec
 # Python version: pinned by .python-version at the repo root (https://render.com/docs/python-version).
