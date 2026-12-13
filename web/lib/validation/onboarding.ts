@@ -36,8 +36,8 @@ export function normalizeNigerianWhatsApp(input: string): string | null {
   return /^[789][01]\d{8}$/.test(national) ? `234${national}` : null;
 }
 
-const NAME_MIN = 2;
-const NAME_MAX = 80;
+export const BUSINESS_NAME_MIN = 2;
+export const BUSINESS_NAME_MAX = 80;
 const CITY_MIN = 2;
 const CITY_MAX = 60;
 
@@ -45,13 +45,24 @@ function collapse(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+/**
+ * The one business name rule, used by onboarding and by Settings: trimmed,
+ * inner runs of spaces collapsed to one, then 2 to 80 characters.
+ */
+export function validateBusinessName(input: string): { ok: true; value: string } | { ok: false; error: string } {
+  const value = collapse(input);
+  if (value.length < BUSINESS_NAME_MIN) return { ok: false, error: "Enter your business name." };
+  if (value.length > BUSINESS_NAME_MAX)
+    return { ok: false, error: `Keep the business name under ${BUSINESS_NAME_MAX} characters.` };
+  return { ok: true, value };
+}
+
 export function validateOnboarding(input: OnboardingInput): OnboardingResult {
   const errors: Partial<Record<OnboardingField, string>> = {};
 
-  const businessName = collapse(input.businessName);
-  if (businessName.length < NAME_MIN) errors.businessName = "Enter your business name.";
-  else if (businessName.length > NAME_MAX)
-    errors.businessName = `Keep the business name under ${NAME_MAX} characters.`;
+  const name = validateBusinessName(input.businessName);
+  if (!name.ok) errors.businessName = name.error;
+  const businessName = name.ok ? name.value : "";
 
   const whatsapp = normalizeNigerianWhatsApp(input.whatsapp);
   if (!whatsapp)

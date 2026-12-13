@@ -7,7 +7,7 @@ import { readSettingsForm, validateSettings, type SettingsErrors, type SettingsV
 
 export type SettingsState = { ok?: boolean; errors?: SettingsErrors; formError?: string; values?: SettingsValues };
 
-// Saves the four settings columns on the signed-in vendor's own row; RLS
+// Saves the five settings columns (business name included) on the signed-in vendor's own row; RLS
 // (vendors_update_own) blocks any other row. Values always come back, so the
 // form shows what was typed (on errors) or saved (on success) after React
 // resets it.
@@ -24,6 +24,7 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
     return { formError: "We could not save your settings. Please try again.", values };
   }
 
-  revalidatePath("/dashboard/settings");
+  // The whole dashboard: the welcome line shows the business name.
+  revalidatePath("/dashboard", "layout");
   return { ok: true, values };
 }

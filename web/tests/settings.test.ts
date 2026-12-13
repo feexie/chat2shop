@@ -11,6 +11,7 @@ import {
   validateSettings,
   type SettingsValues,
 } from "../lib/settings";
+import { validateOnboarding } from "../lib/validation/onboarding";
 
 const week = {
   mon: { open: "09:00", close: "19:00" },
@@ -41,6 +42,7 @@ describe("parseBusinessHours", () => {
 describe("settingsFromRow", () => {
   test("a new vendor (column defaults) shows draft, suggested hours not yet saved, threshold 2", () => {
     const { values, hoursSet } = settingsFromRow({
+      business_name: "Calabar Kitchen",
       reply_mode: "draft",
       business_hours: null,
       delivery_note: null,
@@ -51,9 +53,11 @@ describe("settingsFromRow", () => {
     expect(values.hours).toEqual(hoursToForm(SUGGESTED_HOURS));
     expect(values.deliveryNote).toBe("");
     expect(values.lowStock).toBe("2");
+    expect(values.businessName).toBe("Calabar Kitchen");
   });
   test("saved values come back as they were", () => {
     const { values, hoursSet } = settingsFromRow({
+      business_name: "Calabar Kitchen",
       reply_mode: "auto",
       business_hours: week,
       delivery_note: "Abuja 1 to 2 days.",
@@ -68,7 +72,7 @@ describe("settingsFromRow", () => {
 
 function form(overrides: Record<string, string | null> = {}) {
   const data = new FormData();
-  const base: Record<string, string> = { reply_mode: "auto", delivery_note: "  Abuja 1 to 2 days.\r\nElsewhere 3 to 5.  ", low_stock: "3" };
+  const base: Record<string, string> = { business_name: "  Calabar   Kitchen ", reply_mode: "auto", delivery_note: "  Abuja 1 to 2 days.\r\nElsewhere 3 to 5.  ", low_stock: "3" };
   for (const day of DAYS) {
     if (day !== "sun") base[`open_${day}`] = "on";
     base[`from_${day}`] = "09:00";
@@ -79,11 +83,12 @@ function form(overrides: Record<string, string | null> = {}) {
 }
 
 describe("validateSettings", () => {
-  test("a valid form becomes exactly the four columns", () => {
+  test("a valid form becomes exactly the five columns", () => {
     const result = validateSettings(readSettingsForm(form()));
     expect(result).toEqual({
       ok: true,
       update: {
+        business_name: "Calabar Kitchen",
         reply_mode: "auto",
         business_hours: { ...Object.fromEntries(DAYS.map((d) => [d, { open: "09:00", close: "18:00" }])), sun: null },
         delivery_note: "Abuja 1 to 2 days.\nElsewhere 3 to 5.",
@@ -97,6 +102,10 @@ describe("validateSettings", () => {
     expect(result.ok && result.update.delivery_note).toBeNull();
   });
   test.each([
+    [{ business_name: null }, "businessName", "Enter your business name."],
+    [{ business_name: "   " }, "businessName", "Enter your business name."],
+    [{ business_name: " K " }, "businessName", "Enter your business name."],
+    [{ business_name: "x".repeat(81) }, "businessName", "under 80 characters"],
     [{ reply_mode: null }, "replyMode", "Choose how replies are sent."],
     [{ reply_mode: "always" }, "replyMode", "Choose how replies are sent."],
     [{ to_mon: "09:00" }, "hours_mon", "On Monday, closing time must be after opening time."],
@@ -111,6 +120,20 @@ describe("validateSettings", () => {
     const result = validateSettings(readSettingsForm(form(overrides)));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors[field as keyof typeof result.errors]).toContain(message);
+  });
+  test("business names of 2 and 80 characters (after trimming) are allowed", () => {
+    for (const name of ["  KK  ", "x".repeat(80), ` ${"y".repeat(80)}\t`]) {
+      const result = validateSettings(readSettingsForm(form({ business_name: name })));
+      expect(result.ok && result.update.business_name).toBe(name.trim());
+    }
+  });
+  test("the business name follows the same rule as onboarding", () => {
+    for (const name of ["", "A", "Calabar  Kitchen", "x".repeat(81)]) {
+      const settings = validateSettings(readSettingsForm(form({ business_name: name })));
+      const onboarding = validateOnboarding({ businessName: name, whatsapp: "08031234567", city: "Kano", consent: true });
+      expect(settings.ok).toBe(onboarding.ok);
+      if (settings.ok && onboarding.ok) expect(settings.update.business_name).toBe(onboarding.value.business_name);
+    }
   });
   test("threshold 0 and 1000 are allowed", () => {
     for (const low_stock of ["0", "1000"]) {

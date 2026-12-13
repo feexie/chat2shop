@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, expect, test, vi } from "vitest";
 
 // Fake Supabase client: records inserts and updates, answers from `reply`.
@@ -33,7 +35,7 @@ import { DAYS } from "../lib/settings";
 
 function settingsForm(overrides: Record<string, string> = {}) {
   const data = new FormData();
-  const values: Record<string, string> = { reply_mode: "auto", delivery_note: "Abuja 1 to 2 days.", low_stock: "4" };
+  const values: Record<string, string> = { business_name: " Calabar Kitchen ", reply_mode: "auto", delivery_note: "Abuja 1 to 2 days.", low_stock: "4" };
   for (const day of DAYS) {
     values[`open_${day}`] = "on";
     values[`from_${day}`] = "08:00";
@@ -49,7 +51,7 @@ beforeEach(() => {
   reply.error = null;
 });
 
-test("saving writes only the four settings columns, on the vendor's own row", async () => {
+test("saving writes only the five settings columns, on the vendor's own row", async () => {
   const result = await updateSettings({}, settingsForm());
   expect(result.ok).toBe(true);
   expect(result.values?.replyMode).toBe("auto");
@@ -58,11 +60,30 @@ test("saving writes only the four settings columns, on the vendor's own row", as
   expect(calls[0].op).toBe("update");
   expect(Object.keys(calls[0].payload as object).sort()).toEqual([
     "business_hours",
+    "business_name",
     "delivery_note",
     "low_stock_threshold",
     "reply_mode",
   ]);
   expect(calls[0].filters).toEqual([["eq", "id", "v1"]]);
+  expect((calls[0].payload as { business_name: string }).business_name).toBe("Calabar Kitchen");
+});
+
+test("an invalid business name is not saved and what was typed comes back", async () => {
+  for (const business_name of ["", " C ", "x".repeat(81)]) {
+    const result = await updateSettings({}, settingsForm({ business_name }));
+    expect(result.errors?.businessName).toBeDefined();
+    expect(result.values?.businessName).toBe(business_name);
+  }
+  expect(calls).toHaveLength(0);
+});
+
+test("the vendors update policy limits every update to the signed-in user's own row", () => {
+  const sql = readFileSync(join(__dirname, "..", "..", "supabase", "migrations", "001_init.sql"), "utf8");
+  expect(sql).toMatch(/alter table public\.vendors\s+enable row level security/);
+  expect(sql).toMatch(
+    /create policy vendors_update_own on public\.vendors\s+for update to authenticated\s+using \(auth_user_id = \(select auth\.uid\(\)\)\)\s+with check \(auth_user_id = \(select auth\.uid\(\)\)\);/,
+  );
 });
 
 test("invalid settings are not saved and the typed values come back", async () => {

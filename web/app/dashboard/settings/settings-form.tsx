@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, SubmitButton, inputClass } from "@/components/form";
+import { BUSINESS_NAME_MAX } from "@/lib/validation/onboarding";
 import {
   DAYS,
   DAY_LABELS,
@@ -38,6 +39,31 @@ export function SettingsForm({ initial, hoursSet }: { initial: SettingsValues; h
 
   return (
     <form key={state.submission} action={action} className="flex flex-col gap-5" noValidate>
+      <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-4">
+        <label htmlFor="business_name" className="text-lg font-bold">
+          Business name
+        </label>
+        <p id="business_name-hint" className="text-sm text-gray-600">
+          Shown on your dashboard and used by your assistant when it talks to buyers.
+        </p>
+        <input
+          id="business_name"
+          name="business_name"
+          required
+          autoComplete="organization"
+          maxLength={BUSINESS_NAME_MAX + 20}
+          defaultValue={values.businessName}
+          aria-invalid={err.businessName ? true : undefined}
+          aria-describedby={err.businessName ? "business_name-error" : "business_name-hint"}
+          className={inputClass}
+        />
+        {err.businessName && (
+          <p id="business_name-error" role="alert" className="text-sm text-red-700">
+            {err.businessName}
+          </p>
+        )}
+      </div>
+
       <fieldset className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">
         <legend className="px-1 text-lg font-bold">Replies</legend>
         {MODES.map((mode) => (

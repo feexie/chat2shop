@@ -1,5 +1,7 @@
 // Vendor settings rules shared by the server action, the page and the tests.
 // No server-only imports: safe in the browser too.
+
+import { validateBusinessName } from "@/lib/validation/onboarding";
 //
 // business_hours (vendors.business_hours, jsonb) format, read by the agent's
 // get_business_info tool (docs/AGENT_SPEC.md): one key per day, Nigeria time,
@@ -52,6 +54,7 @@ export function parseBusinessHours(value: unknown): BusinessHours | null {
 export type DayForm = { open: boolean; from: string; to: string };
 
 export type SettingsValues = {
+  businessName: string;
   replyMode: ReplyMode;
   hours: Record<Day, DayForm>;
   deliveryNote: string;
@@ -79,6 +82,7 @@ export function hoursToForm(hours: BusinessHours): Record<Day, DayForm> {
 }
 
 export type VendorSettingsRow = {
+  business_name: string;
   reply_mode: string;
   business_hours: unknown;
   delivery_note: string | null;
@@ -91,6 +95,7 @@ export function settingsFromRow(row: VendorSettingsRow): { values: SettingsValue
   return {
     hoursSet: hours !== null,
     values: {
+      businessName: row.business_name,
       replyMode: row.reply_mode === "auto" ? "auto" : "draft",
       hours: hoursToForm(hours ?? SUGGESTED_HOURS),
       deliveryNote: row.delivery_note ?? "",
@@ -99,7 +104,7 @@ export function settingsFromRow(row: VendorSettingsRow): { values: SettingsValue
   };
 }
 
-/** Field names: reply_mode, open_<day> (checkbox), from_<day>, to_<day>, delivery_note, low_stock. */
+/** Field names: business_name, reply_mode, open_<day> (checkbox), from_<day>, to_<day>, delivery_note, low_stock. */
 export function readSettingsForm(data: FormData): SettingsValues {
   const text = (name: string) => String(data.get(name) ?? "");
   const hours = {} as Record<Day, DayForm>;
@@ -107,6 +112,7 @@ export function readSettingsForm(data: FormData): SettingsValues {
     hours[day] = { open: data.get(`open_${day}`) === "on", from: text(`from_${day}`), to: text(`to_${day}`) };
   }
   return {
+    businessName: text("business_name"),
     // Anything but "draft" or "auto" is caught by validateSettings.
     replyMode: text("reply_mode") as ReplyMode,
     hours,
@@ -115,20 +121,24 @@ export function readSettingsForm(data: FormData): SettingsValues {
   };
 }
 
-export type SettingsErrors = Partial<Record<"replyMode" | "deliveryNote" | "lowStock" | `hours_${Day}`, string>>;
+export type SettingsErrors = Partial<Record<"businessName" | "replyMode" | "deliveryNote" | "lowStock" | `hours_${Day}`, string>>;
 
 export type SettingsUpdate = {
+  business_name: string;
   reply_mode: ReplyMode;
   business_hours: BusinessHours;
   delivery_note: string | null;
   low_stock_threshold: number;
 };
 
-/** The columns to update, or the errors to show. Only these four columns are ever written. */
+/** The columns to update, or the errors to show. Only these five columns are ever written. */
 export function validateSettings(
   values: SettingsValues,
 ): { ok: true; update: SettingsUpdate } | { ok: false; errors: SettingsErrors } {
   const errors: SettingsErrors = {};
+
+  const name = validateBusinessName(values.businessName);
+  if (!name.ok) errors.businessName = name.error;
 
   if (values.replyMode !== "draft" && values.replyMode !== "auto") errors.replyMode = "Choose how replies are sent.";
 
@@ -165,6 +175,7 @@ export function validateSettings(
   return {
     ok: true,
     update: {
+      business_name: name.ok ? name.value : "",
       reply_mode: values.replyMode,
       business_hours: hours,
       delivery_note: note === "" ? null : note,

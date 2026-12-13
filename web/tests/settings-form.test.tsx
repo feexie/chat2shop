@@ -23,7 +23,7 @@ function realisticAction() {
     return result.ok ? { ok: true, values } : { errors: result.errors, values };
   });
 }
-const fresh = settingsFromRow({ reply_mode: "draft", business_hours: null, delivery_note: null, low_stock_threshold: 2 });
+const fresh = settingsFromRow({ business_name: "CCalabar Kitchen", reply_mode: "draft", business_hours: null, delivery_note: null, low_stock_threshold: 2 });
 const radio = (name: RegExp) => screen.getByRole("radio", { name }) as HTMLInputElement;
 const box = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
@@ -79,6 +79,29 @@ test("errors are shown by their fields and everything typed stays", async () => 
   expect(box("Sunday").checked).toBe(true);
   expect(field("Monday closes").value).toBe("08:00");
   expect(field("Low-stock alert").value).toBe("many");
+});
+
+test("the business name is shown, can be fixed and stays fixed after saving", async () => {
+  realisticAction();
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  expect(field("Business name").value).toBe("CCalabar Kitchen");
+  fireEvent.change(field("Business name"), { target: { value: "  Calabar Kitchen " } });
+  await save();
+  expect(screen.getByText("Settings saved.")).toBeDefined();
+  expect(updateSettings.mock.calls[0][1].get("business_name")).toBe("  Calabar Kitchen ");
+  expect(field("Business name").value).toBe("  Calabar Kitchen ");
+});
+
+test("an empty business name shows its error by the field and nothing else is lost", async () => {
+  realisticAction();
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  fireEvent.change(field("Business name"), { target: { value: "   " } });
+  fireEvent.change(field("Low-stock alert"), { target: { value: "7" } });
+  await save();
+  const error = screen.getByText("Enter your business name.");
+  expect(field("Business name").getAttribute("aria-describedby")).toBe(error.id);
+  expect(field("Business name").getAttribute("aria-invalid")).toBe("true");
+  expect(field("Low-stock alert").value).toBe("7");
 });
 
 test("the delivery note says fees get their own field, and the note is described by that hint", () => {

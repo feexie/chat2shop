@@ -1,42 +1,43 @@
 # Progress report
 
 ## Date and task
-13 December 2026. D-04 follow-up: new data request contact in the onboarding consent notice (consent version 3). Also the "CCalabar Kitchen" business name typo, which needs one step from you.
+13 December 2026. D-10 follow-up: business name field in Settings, so vendors can fix their own name (answers last report's question). Also Vercel plugin telemetry off.
 
 ## Done
-- **Consent notice contact changed.** The onboarding data notice now says "For data requests or questions, email yusuf.axora@gmail.com."
-- **Consent version raised from 2 to 3** (`CONSENT_VERSION` in `web/lib/consent.ts`), because the notice text changed.
-  - New vendors who agree from now on are stored with `consent_version` `3`. Nothing needs to run in Supabase; the column already accepts any number.
-  - The contact is the only change, with no new data and no new use. So vendors who agreed to version 2 don't need to agree again, as the rule in `lib/consent.ts` allows.
-  - The version history is noted in `lib/consent.ts` and in the comment of `supabase/migrations/002_consent_version.sql`, where the list of versions lives. Comment only; no SQL changed.
-- **New test** `web/tests/consent.test.ts`: the notice names yusuf.axora@gmail.com, no longer mentions the old address, and the version is 3 (digits only, as the database check requires).
-- **Business name typo found.** It's your vendor row's `business_name`, shown on the live dashboard as "Welcome, CCalabar Kitchen". The name isn't in the repo, and the dashboard has no field to edit it, so the fix is one change in Supabase (How to test, step 3).
-- **Checks:** `npm test` passes 363 tests (up from 361). `npm run lint` shows no warnings and `tsc --noEmit` is clean.
-- **Earlier today:** D-11 ticked (live at https://chat2shop-seven.vercel.app). The Vercel CLI and the Vercel plugin for Claude Code are set up on this computer.
+- **Business name in Settings.** A new "Business name" field at the top of Settings, filled with the saved name.
+  - Required, 2 to 80 characters after trimming. Runs of spaces inside the name become one space.
+  - This is the same rule onboarding uses. It now lives in one shared function, `validateBusinessName` in `lib/validation/onboarding.ts`, so onboarding and Settings can't drift apart.
+  - Errors show by the field, and everything else you typed stays.
+- **Saved only on your own row.** Saving is still one update of the `vendors` row with your own id. The `vendors_update_own` RLS policy blocks every other row. A new test checks that the policy is still in the migration.
+- **Welcome line updates straight away.** After a save, the whole dashboard is refreshed, so "Welcome, …" shows the new name.
+- **Vercel plugin telemetry is off.** `VERCEL_PLUGIN_TELEMETRY=off` is set under `env` in your Claude Code user settings (`C:\Users\HP\.claude\settings.json`, outside the repo). It takes effect from the next Claude Code session.
+- **Checks:** `npm test` passes 373 tests (up from 363). `npm run lint` shows no warnings and `tsc --noEmit` is clean.
 
 ## Files changed
-- `web/lib/consent.ts`: new contact email; `CONSENT_VERSION` 3; version note.
-- `supabase/migrations/002_consent_version.sql`: comment lists version 3 (no SQL change).
-- `web/tests/consent.test.ts`: new. Contact email and version tests.
+- `web/lib/validation/onboarding.ts`: shared `validateBusinessName` and exported `BUSINESS_NAME_MIN` and `BUSINESS_NAME_MAX`; onboarding uses them.
+- `web/lib/settings.ts`: business name added to the form values, the loaded row, the form reader, validation and the update (five columns now).
+- `web/lib/settings-data.ts`: also loads `business_name`.
+- `web/app/dashboard/settings/actions.ts`: refreshes the whole dashboard after saving, not only Settings.
+- `web/app/dashboard/settings/settings-form.tsx`: new "Business name" field with hint and error.
+- `web/tests/settings.test.ts`: name rules (empty, 1 character, 81 characters, trimming, the 2 and 80 limits), and a check that Settings and onboarding agree.
+- `web/tests/settings-action.test.ts`: five columns, own row only, bad names never saved, RLS policy present.
+- `web/tests/settings-form.test.tsx`: name shown, fixed and kept after saving; error by the field.
 - `PROGRESS.md`: this report.
 
 ## How to test
-1. `cd web`, then `npm test`. You should see 363 passed.
-2. **Consent notice:** after this push deploys, open `/onboarding` while signed in as a user with no shop yet (for example a vendor you invite). The notice ends with "For data requests or questions, email yusuf.axora@gmail.com." Once they finish onboarding, their `vendors` row has `consent_version` `3`.
-3. **Fix the business name:**
-   - In Supabase, open **Table Editor → vendors**.
-   - Find the row with `CCalabar Kitchen` and change `business_name` to the corrected spelling.
-   - Reload the dashboard: the welcome line shows the new name.
+1. `cd web`, then `npm test`. You should see 373 passed.
+2. After this push deploys to https://chat2shop-seven.vercel.app:
+   - Open **Settings**. "Business name" shows `CCalabar Kitchen`.
+   - Change it to the right spelling and press **Save settings**. You should see "Settings saved."
+   - Open the dashboard home. It says "Welcome, " with the new name.
+3. Try clearing the name or typing one letter, then save. You should see "Enter your business name." and nothing is saved.
 
 ## Not done or broken
-- **The business name isn't fixed yet.** It's live data in Supabase, and there's no edit field in the dashboard (only onboarding sets it). See step 3 above.
-- **The Vercel MCP server still needs your sign-in:** in Claude Code, `/mcp` → `plugin:vercel:vercel` → Authenticate. Then I'll run the docs search and teams list checks.
+- **Vercel MCP checks not run.** In this session the Vercel MCP still offers only its sign-in tools. The docs search and `list_teams` tools never loaded, so neither check ran. A sign-in done in another window or before this session started usually needs a restart to show up here. Restart Claude Code (or run `/mcp` → `plugin:vercel:vercel` → Reconnect), then ask me again.
+- **The business name typo isn't fixed in the data.** I left the spelling to you; the Settings field now lets you fix it yourself (step 2).
 - D-10a is still deferred (no sending domain).
 
 ## Decisions needed
-- **Spelling:** your message says "Calaber kitchen", but the name in Supabase is "CCalabar Kitchen", with "Calabar" like the city. Should it be "Calabar Kitchen" (only the extra C removed), or exactly "Calaber Kitchen"?
-- Should vendors be able to edit their business name in Settings? It's a small addition, and it would let vendors fix typos like this themselves.
-- **Vercel plugin telemetry:** keep it, or set `VERCEL_PLUGIN_TELEMETRY=off`?
 - Monthly price to test in the pilot (₦5,000 is the working figure). Still open.
 
 ## Suggested next task
