@@ -104,7 +104,7 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 - Correctness: zero replies with a price, stock or size not in the database.
 - Security: webhook signatures verified on every channel and gateway; secrets only in environment variables; Supabase row-level security so each vendor sees only their own data.
 - Privacy: comply with the Nigeria Data Protection Act 2023; consent captured at vendor onboarding; minimal personal data stored.
-- Cost: free tiers for the pilot. Log WhatsApp message counts per vendor (service messages are free only up to 1,000 per business number per month since 1 October 2026).
+- Cost: free tiers for the pilot while no vendor is charged. Hosting: Vercel Hobby is personal, non-commercial use only, so web and api move to Vercel Pro (or another host) before any vendor pays (roadmap O-05). Vercel Pro: $20 a month for the team (1 deploying seat, $20 usage credit included; https://vercel.com/pricing, checked 13 Dec 2026). Log WhatsApp message counts per vendor (service messages are free only up to 1,000 per business number per month since 1 October 2026).
 - Reliability: idempotent webhook handling; every failure logged with enough context to debug.
 
 ## 7. Out of scope for the MVP
@@ -130,5 +130,5 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 
 ## 9. Open questions (Yusuf to decide)
 
-- Final monthly price to test in the pilot.
+- Final monthly price to test in the pilot. It must cover at least hosting: Vercel Pro at $20 a month (see section 6), plus WhatsApp message costs above the free tier.
 - Whether to start the pilot on WhatsApp only if Meta's app review for Instagram and Messenger is late.

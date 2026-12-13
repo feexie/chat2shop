@@ -67,6 +67,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
   - Accept: Meta's webhook verification succeeds; requests with a bad signature get 401; tests for both.
+  - Status (13 Dec 2026): code, tests and `docs/META_SETUP.md` done; waiting for Yusuf to create the Meta app, set `META_APP_SECRET` and `META_VERIFY_TOKEN` on Vercel and click "Verify and save" in Meta. Then tick.
 
 - [ ] **A-03 Normalise and store messages.** Parse WhatsApp, Instagram and Messenger payloads into one internal schema; upsert buyers and conversations; store messages; ignore duplicates by channel message id.
   - Accept: fixture payloads for all three channels parse correctly (tests); duplicates ignored.
@@ -147,6 +148,9 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **O-04 Backups and data export.** Document Supabase backup on the free tier; a script to export a vendor's data on request.
   - Accept: export script produces a JSON file for the demo vendor.
+
+- [ ] **O-05 Paid hosting before charging vendors.** Move web and api to Vercel Pro (or another host) before charging vendors. Vercel Hobby is for personal, non-commercial use only (Yusuf, 13 Dec 2026). Vercel Pro is $20 a month for the team, with 1 deploying seat and $20 of usage credit included (https://vercel.com/pricing, checked 13 Dec 2026). Both projects live in one team, so one seat covers both. Ask Yusuf before upgrading.
+  - Accept: both projects run on the paid plan (or the new host) with `/health` and the dashboard working, before the first vendor is charged; the cost is in `docs/PRD.md` pricing notes.
 
 **Gate 4:** Yusuf onboards one friendly vendor and runs a full real order. Then the pilot starts.
 

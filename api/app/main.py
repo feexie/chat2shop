@@ -8,6 +8,7 @@ import uuid
 
 from fastapi import FastAPI, Request, Response
 
+from app.channels import meta_webhook
 from app.config import get_settings
 from app.log import setup_logging
 
@@ -50,6 +51,9 @@ async def log_requests(request: Request, call_next) -> Response:
                 }
             },
         )
+
+
+app.include_router(meta_webhook.router)
 
 
 @app.get("/health")

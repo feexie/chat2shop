@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: SecretStr = SecretStr("")
 
+    # Meta app (one app for WhatsApp, Instagram and Messenger).
+    # App secret: signs every webhook (X-Hub-Signature-256). Verify token: any
+    # random string, also typed into the Meta app's webhook settings.
+    meta_app_secret: SecretStr = SecretStr("")
+    meta_verify_token: SecretStr = SecretStr("")
+
     @property
     def supabase_configured(self) -> bool:
         return bool(self.supabase_url and self.supabase_service_role_key.get_secret_value())

@@ -11,6 +11,7 @@ Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webho
 | `app/main.py` | The FastAPI app, `GET /health`, and one log line per request |
 | `app/config.py` | Settings from environment variables (and `api/.env` locally) |
 | `app/db.py` | `get_db()`: the one Supabase client, with the service role key, made on first use |
+| `app/channels/meta_webhook.py` | `GET` and `POST /webhooks/meta`: Meta verification and signed events (setup: `docs/META_SETUP.md`) |
 | `app/log.py` | JSON logs to stdout. Never log message text, phone numbers, names, query strings or bodies |
 | `tests/` | pytest tests |
 | `pyproject.toml` | What Vercel installs (`dependencies`), the Vercel entrypoint (`[tool.vercel] entrypoint = "app.main:app"`), pytest and ruff settings |
@@ -56,6 +57,8 @@ Copy the root `.env.example` to `api/.env` and fill in at least `SUPABASE_URL` a
 | Root Directory | `api` |
 | Framework | FastAPI. Entrypoint `app.main:app` from `pyproject.toml` |
 | Python | 3.12, from `api/.python-version` (also Vercel's default) |
+| Region | `cdg1` (Paris), next to Supabase (eu-west-3). Set in `api/vercel.json` |
+| Builds | Only when `api/` changed since the last deploy (`ignoreCommand` in `api/vercel.json`) |
 | Git | `feexie/chat2shop`, branch `main`. Every push to `main` deploys |
 | Production URL | https://chat2shop-api.vercel.app (`/health` returns `{"status":"ok"}`) |
 
@@ -67,6 +70,9 @@ Environment variables (Vercel → chat2shop-api → Settings → Environment Var
 | `LOG_LEVEL` | `INFO` | `INFO` |
 | `SUPABASE_URL` | Your Supabase Project URL. Add it yourself | Same |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → secret key. Add it as **Sensitive**. Never in the `chat2shop` (web) project | Same |
+
+| `META_APP_SECRET` | Meta app secret (checks webhook signatures). Add as **Secret**. See `docs/META_SETUP.md` | Not needed |
+| `META_VERIFY_TOKEN` | Your random webhook verify token. Add as **Secret** | Not needed |
 
 After changing a variable, redeploy (Deployments → ⋯ → Redeploy) so it takes effect.
 

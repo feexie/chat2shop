@@ -50,3 +50,14 @@ def test_tests_and_secrets_are_not_uploaded_to_vercel():
     ignored = (API_DIR / ".vercelignore").read_text(encoding="utf-8").splitlines()
     for entry in (".env", ".venv/", "tests/"):
         assert entry in ignored
+
+
+def test_vercel_json_runs_in_paris_and_skips_builds_without_api_changes():
+    import json
+
+    config = json.loads((API_DIR / "vercel.json").read_text(encoding="utf-8"))
+    # Same place as Supabase (eu-west-3); Hobby allows one region.
+    assert config["regions"] == ["cdg1"]
+    web = json.loads((API_DIR.parent / "web" / "vercel.json").read_text(encoding="utf-8"))
+    assert config["ignoreCommand"] == web["ignoreCommand"]
+    assert 'git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .' in config["ignoreCommand"]
