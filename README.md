@@ -9,6 +9,14 @@ This repository holds two things:
 1. The **static prototype website** at the repo root (ideathon demo, served by GitHub Pages).
 2. The **MVP** being built for a 10-vendor pilot, in `web/`, `api/` and `supabase/`.
 
+## Live
+
+- **Vendor dashboard (production):** https://chat2shop-seven.vercel.app
+  - Vercel project `chat2shop`, team `yusufs-projects-70ccf193`, Root Directory `web`.
+  - Every push to `main` deploys.
+  - Supabase Auth: the Site URL is this address; redirect URLs are `https://chat2shop-seven.vercel.app/**` and `http://localhost:3000/**`.
+- **Prototype (ideathon demo):** served by GitHub Pages from the repo root.
+
 ## Folder layout
 
 ```

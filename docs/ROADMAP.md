@@ -54,7 +54,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [ ] **D-10a Custom sign-in email.** *Deferred (12 Dec 2026): no sending domain yet. Skip it until Yusuf has one; it must be done before vendors outside the Supabase organisation are invited.* Set up Resend as Supabase's custom SMTP with Yusuf's own sending domain (DNS records for SPF and DKIM), so invited vendors outside the Supabase organisation get sign-in links and the 2-emails-an-hour limit is lifted. Free tier first; ask before any paid plan. Update the email templates' sender name to Chat2Shop.
   - Accept: a magic link and an invite reach an address outside the Supabase organisation; `supabase/README.md` documents the setup.
 
-- [ ] **D-11 Deploy.** Deploy `web/` to Vercel (free), connected to Supabase. Add the production URL to `README.md`.
+- [x] **D-11 Deploy.** Deploy `web/` to Vercel (free), connected to Supabase. Add the production URL to `README.md`.
   - Accept: Yusuf can sign in on his phone at the live URL and add a product.
 
 **Gate 1:** Yusuf adds 10 real products and sets a Friday deal on the live dashboard.

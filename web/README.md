@@ -119,7 +119,7 @@ Environment variables: copy the root `.env.example` to `web/.env.local` and fill
 
 ## Deploy to Vercel (free Hobby plan)
 
-The live deploy happens in roadmap task D-11. Steps:
+Live since D-11 at https://chat2shop-seven.vercel.app (project `chat2shop`). The steps used:
 
 1. Sign in at https://vercel.com with GitHub and choose the free **Hobby** plan.
 2. **Add New → Project**, import `feexie/chat2shop`.
