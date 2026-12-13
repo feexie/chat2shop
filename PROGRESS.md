@@ -1,71 +1,67 @@
 # Progress report
 
 ## Date and task
-13 December 2026. A-01 API service, moved from Render to Vercel. **A-01 is ticked.**
+13 December 2026. Hosting follow-ups (API region, build skipping, paid-hosting roadmap item), then **A-02 Meta webhook** (code done; not ticked until Meta's verification succeeds).
 
 ## Done
-- **The API is live on Vercel:** https://chat2shop-api.vercel.app/health returns `{"status":"ok"}` (checked from here after the deploy).
-  - It is its own Vercel project, `chat2shop-api`, in the same team as the dashboard. Root Directory `api`, framework FastAPI, entrypoint `app.main:app`, Python 3.12.
-  - It's connected to GitHub, so every push to `main` deploys it, like the dashboard.
-  - I created the project and its settings with the Vercel CLI, signed in as you.
-- **Checked on the live URL:**
-  - `/docs` and `/openapi.json` return 404 in production, as intended.
-  - Unknown paths return 404.
-  - Every response has an `x-request-id`.
-  - The live logs show our one-line JSON entries, with no query strings: a test phone number in a query string was not logged.
-- **One deploy fix along the way.** The first deploy crashed with "No module named fastapi". Vercel installs packages from `pyproject.toml` when that file exists, and it had none listed, so `requirements.txt` was ignored.
-  - The packages are now listed in `pyproject.toml` as well, and a test fails if the two lists ever differ.
-- **Settings in Vercel:**
-  - `APP_ENV=production` for production and `development` for previews.
-  - `LOG_LEVEL=INFO`.
-- **Checked against Vercel's docs** (FastAPI, Python runtime, Python version, function limits, duration, Fluid compute, Hobby plan). Doc links are in the code comments and in `docs/ARCHITECTURE.md`.
-- **Function limits written down** in `docs/ARCHITECTURE.md`, under "API hosting limits":
-  - 300 s per request (default and maximum on Hobby)
-  - 4.5 MB request and response bodies
-  - 2 GB memory
-  - 500 MB bundle
-  - 500 ms shutdown cleanup
-  - monthly allowances (1M invocations, 4 active CPU-hours)
-- **Render kept as an alternative.** `render.yaml` and the steps in `api/README.md` are marked "not used", with the reason (card needed, free plan sleeps).
-- **A-01's acceptance check** now reads "`/health` returns ok locally and on the Vercel API URL", with a note on why it changed.
-- **Checks:** `pytest` passes 20 tests (up from 15), and ruff is clean. The dashboard redeployed fine and still loads.
+- **API runs in Paris.** `api/vercel.json` sets `"regions": ["cdg1"]`, next to your Supabase database (eu-west-3).
+  - Confirmed live: the response header shows `cdg1`.
+  - Recorded in `docs/ARCHITECTURE.md`.
+- **Each project only rebuilds when its own folder changes.** `web/vercel.json` and `api/vercel.json` have an `ignoreCommand` that compares the last deployed commit with the new one, for that folder only.
+  - It still builds on a first deploy, or when the last deployed commit is too old for Vercel's shallow clone.
+  - I tested all four cases locally in a throwaway repo. This report's commit changes neither folder, so both projects should skip it (How to test, step 4).
+- **Paid hosting on the roadmap.** New item **O-05**: "Move web and api to Vercel Pro (or another host) before charging vendors".
+  - Vercel Pro is $20 a month for the team, with 1 deploying seat and $20 of usage credit (vercel.com/pricing, checked today). One seat covers both projects.
+  - The cost is in `docs/PRD.md`: the Cost line, and the open question on the monthly price.
+- **A-02 Meta webhook** (`api/app/channels/meta_webhook.py`):
+  - `GET /webhooks/meta`: when `hub.mode=subscribe` and the verify token matches, it returns `hub.challenge` as plain text. Anything else gets 403.
+  - `POST /webhooks/meta`: checks `X-Hub-Signature-256` (HMAC-SHA256 with the app secret) over the raw body bytes, as Meta's docs require. A missing, wrong or old-format signature gets **401**.
+  - A valid event gets 200 straight away. Meta wants a fast answer (Messenger: within 5 seconds). Storing messages is A-03.
+  - **Logs** hold only counts (which product, number of entries and events). Never message text, phone numbers or ids from the payload (NDPA). A test checks this.
+  - **Missing secrets:** until `META_APP_SECRET` and `META_VERIFY_TOKEN` are set, the endpoint answers **503 "not configured"** rather than failing silently. That's what it answers live right now.
+  - Checked against Meta's webhook docs (Graph API v27.0); links are in the code and in the setup guide.
+- **`docs/META_SETUP.md`:** step by step for creating the Meta app, the two secrets, WhatsApp (test number and recipients), Messenger, Instagram, test users in development mode, business verification and app review.
+- **Background work answered:** Vercel's Python runtime has no way to keep working after the response (`waitUntil` is JavaScript only). Recorded in ARCHITECTURE, so A-03 stores messages inside the request.
+- **Checks:**
+  - `pytest` passes 43 tests (up from 20): 22 for the webhook, plus the region and build-skip config.
+  - `ruff` is clean, and the web's 373 tests pass.
+  - Both projects deployed fine; `/health` is ok and the dashboard loads.
 
 ## Files changed
-- `api/pyproject.toml`: `[tool.vercel] entrypoint = "app.main:app"`; packages listed in `dependencies`.
-- `api/.python-version`: new, `3.12`, read by Vercel.
-- `api/.vercelignore`: new; keeps `.venv`, `.env` and tests out of uploads.
-- `api/tests/test_deploy_config.py`: new. Checks the entrypoint is the FastAPI app, Python 3.12 is pinned, packages are pinned and match between `pyproject.toml` and `requirements.txt`, and secrets and tests are ignored.
-- `api/README.md`: "Deploy (Vercel, free)" section with the settings and environment variables; Render moved to "Alternative (not used)".
-- `render.yaml`: marked as an alternative only.
-- `docs/ARCHITECTURE.md`: hosting is Vercel for both projects; new "API hosting limits" table.
-- `docs/ROADMAP.md`: A-01 ticked, acceptance check changed; P-05 note on schedulers.
-- `README.md`: API production URL and project.
+- `api/app/channels/meta_webhook.py`: new. Verification, signature check, safe log counts.
+- `api/app/channels/__init__.py`: new, empty.
+- `api/app/config.py`: `META_APP_SECRET` and `META_VERIFY_TOKEN` settings (hidden values).
+- `api/app/main.py`: includes the webhook routes.
+- `api/tests/test_meta_webhook.py`: new. Verification (ok, wrong token, wrong mode, no challenge, not configured); signatures (ok, missing, wrong, other secret, body changed, raw bytes vs re-encoded JSON); not JSON; logs without personal data; counts.
+- `api/tests/test_deploy_config.py`: region `cdg1`, and the same build-skip command in both projects.
+- `api/vercel.json`: new. Region `cdg1`, build-skip command.
+- `web/vercel.json`: new. Build-skip command (the region stays the default; see Decisions).
+- `api/README.md`: region, build rule, Meta variables, webhook file.
+- `docs/META_SETUP.md`: new. Meta app setup guide.
+- `docs/ARCHITECTURE.md`: region, build skipping, and no work after the response.
+- `docs/ROADMAP.md`: O-05 added; A-02 status note.
+- `docs/PRD.md`: hosting cost in the Cost line and the open price question.
 - `PROGRESS.md`: this report.
 
 ## How to test
-1. Open https://chat2shop-api.vercel.app/health on your phone. You should see `{"status":"ok"}`.
-2. Tests (PowerShell):
-   - `cd api`
-   - `.venv\Scripts\Activate.ps1` (set up as in `api/README.md`)
-   - `pip install -r requirements-dev.txt`
-   - `pytest`. You should see 20 passed.
-3. In Vercel, open project **chat2shop-api** → Settings:
-   - Root Directory is `api`.
-   - Environment Variables shows `APP_ENV` and `LOG_LEVEL`.
+1. Tests (PowerShell, in `api` with the venv active): `pytest`. You should see 43 passed.
+2. Open https://chat2shop-api.vercel.app/webhooks/meta. It says `Webhook not configured` until you add the Meta secrets.
+3. **To finish A-02,** follow `docs/META_SETUP.md` sections 1 to 3:
+   - Create the Meta app.
+   - Add `META_APP_SECRET` and `META_VERIFY_TOKEN` to chat2shop-api in Vercel (Secret, Production), then redeploy.
+   - In Meta → WhatsApp → Configuration, enter the callback URL `https://chat2shop-api.vercel.app/webhooks/meta` and your verify token, then click **Verify and save**. It should succeed.
+   - Send "hi" to the test number. Vercel → chat2shop-api → Logs shows `meta_event_received`.
+4. **Build skipping:** in Vercel, the deployments for this report's commit (`PROGRESS.md` only) should show as skipped ("Ignored Build Step") in both projects.
 
 ## Not done or broken
-- **Supabase secrets aren't in the API project yet.** They aren't on this computer, so I couldn't add them. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (mark it **Sensitive**) in Vercel → chat2shop-api → Settings → Environment Variables, then redeploy. `/health` doesn't need them; A-03 does.
-- The first commit of this change (`a4b8a61`) deployed a broken API for about two minutes, before the fix (`7a3ab20`). Nothing used the API yet.
-- **Not checked yet, before A-02:**
-  - whether FastAPI background tasks finish after the response on Vercel
-  - Vercel's cron limits on Hobby, for P-05
-- **Both projects rebuild on every push**, even when only `web/` or only `api/` changed. Harmless now, but it uses build minutes. An "ignored build step" can fix it later.
+- **A-02 is not ticked yet.** Its first check, "Meta's webhook verification succeeds", needs your Meta app and secrets (step 3). Tell me when "Verify and save" works, and I'll confirm in the logs and tick it.
+- **Instagram's `object` value isn't confirmed.** Meta's pages don't state it. The webhook accepts any value and logs a warning for unknown ones; to confirm in A-03.
+- **Manual redeploys:** I haven't confirmed whether Vercel runs the build-skip step on a manual "Redeploy" after you change an environment variable. If a redeploy says "skipped", use **Redeploy** with the latest commit, or push any change in `api/`.
 - D-10a still deferred (no sending domain).
 
 ## Decisions needed
-- **Region:** the API function runs in Vercel's default region, Washington (`iad1`). It should sit next to the Supabase database. Which region is your Supabase project in (Supabase → Project Settings → General)? If it's in Europe, I'll move the API to London or Frankfurt in a small follow-up.
-- **Commercial use on Hobby:** Vercel's free plan pages I read don't say the plan is non-commercial. They point to the Terms of Service for that, which I didn't read. Please check the terms before the paid pilot starts, since vendors will pay for Chat2Shop.
-- Monthly price to test in the pilot (₦5,000 is the working figure). Still open.
+- **Move the dashboard to Paris too?** The dashboard (`web/`) also talks to Supabase from Vercel's default region, Washington (`iad1`). Moving it to `cdg1` is one line in `web/vercel.json` and would make pages faster. Shall I?
+- **Monthly price:** ₦5,000 is the working figure. It now needs to cover at least Vercel Pro ($20 a month) plus WhatsApp message costs above the free tier.
 
 ## Suggested next task
-A-02 Meta webhook.
+Finish A-02 (Meta verification on your side), then A-03 Normalise and store messages.
