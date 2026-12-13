@@ -1,49 +1,42 @@
 # Progress report
 
 ## Date and task
-13 December 2026. D-11 Deploy: ticked. The Vercel tools for Claude Code are set up on this computer, with one step left for you (the MCP sign-in).
+13 December 2026. D-04 follow-up: new data request contact in the onboarding consent notice (consent version 3). Also the "CCalabar Kitchen" business name typo, which needs one step from you.
 
 ## Done
-- **D-11 ticked** in `docs/ROADMAP.md`. The dashboard is live at https://chat2shop-seven.vercel.app.
-  - Vercel project `chat2shop`, team `yusufs-projects-70ccf193`, Root Directory `web`.
-  - Every push to `main` deploys.
-- **Your phone check passed:** sign-in with a magic link and adding a product.
-- **My checks on the live URL:**
-  - `/` and `/login` return 200 from Vercel. `/dashboard` sends a signed-out visitor to `/login?next=%2Fdashboard`. In Chrome, the sign-in page shows "Sign in" with the email field.
-  - Your Supabase project's auth service answers (200).
-  - The Supabase URL isn't in the sign-in page's browser code, which fits the sign-in running on the server. Your phone sign-in shows the live site reaches Supabase.
-  - I didn't sign in from Chrome, because that would send a magic link to your email.
-- **README:** the root `README.md` has a new "Live" section. It gives the URL, the Vercel project and team, and the Supabase Site URL and redirect URLs. `web/README.md` points to the live URL.
-- **Vercel set up for Claude Code** (on this computer, not in the repo), following https://vercel.com/get-started.md. The `?team=` and `?user=` versions give the same steps.
-  - **CLI:** Vercel CLI 69.1.0 installed with `npm install --global vercel@latest`. Signed in as `feexie` after you approved the device code.
-  - **Plugin:** `vercel setup plugin --agent claude-code --yes` failed and named the manual command. `claude plugins install vercel@claude-plugins-official` then installed plugin version 0.56.0, user scope, enabled. Its commands include `/vercel:status`, `/vercel:deploy`, `/vercel:env` and `/vercel:bootstrap`.
-  - **MCP:** the plugin already brings the Vercel MCP server, listed as `plugin:vercel:vercel` at exactly `https://mcp.vercel.com`. So I did not run `vercel mcp --clients "Claude Code"`, which would add a second copy of the same server. It is not signed in yet (see How to test).
-  - **No project linked or created.** There is no `.vercel` folder in the repo, and I didn't use `--project`, templates or `--temporary`.
-  - **No auto-approve rules were added,** so every Vercel MCP action still asks you first.
+- **Consent notice contact changed.** The onboarding data notice now says "For data requests or questions, email yusuf.axora@gmail.com."
+- **Consent version raised from 2 to 3** (`CONSENT_VERSION` in `web/lib/consent.ts`), because the notice text changed.
+  - New vendors who agree from now on are stored with `consent_version` `3`. Nothing needs to run in Supabase; the column already accepts any number.
+  - The contact is the only change, with no new data and no new use. So vendors who agreed to version 2 don't need to agree again, as the rule in `lib/consent.ts` allows.
+  - The version history is noted in `lib/consent.ts` and in the comment of `supabase/migrations/002_consent_version.sql`, where the list of versions lives. Comment only; no SQL changed.
+- **New test** `web/tests/consent.test.ts`: the notice names yusuf.axora@gmail.com, no longer mentions the old address, and the version is 3 (digits only, as the database check requires).
+- **Business name typo found.** It's your vendor row's `business_name`, shown on the live dashboard as "Welcome, CCalabar Kitchen". The name isn't in the repo, and the dashboard has no field to edit it, so the fix is one change in Supabase (How to test, step 3).
+- **Checks:** `npm test` passes 363 tests (up from 361). `npm run lint` shows no warnings and `tsc --noEmit` is clean.
+- **Earlier today:** D-11 ticked (live at https://chat2shop-seven.vercel.app). The Vercel CLI and the Vercel plugin for Claude Code are set up on this computer.
 
 ## Files changed
-- `docs/ROADMAP.md`: D-11 ticked.
-- `README.md`: new "Live" section with the production URL, Vercel project and Supabase auth URLs.
-- `web/README.md`: deploy section points to the live URL.
+- `web/lib/consent.ts`: new contact email; `CONSENT_VERSION` 3; version note.
+- `supabase/migrations/002_consent_version.sql`: comment lists version 3 (no SQL change).
+- `web/tests/consent.test.ts`: new. Contact email and version tests.
 - `PROGRESS.md`: this report.
-- Outside the repo (this computer only): the Vercel CLI installed globally, the CLI signed in, and the Vercel plugin installed for Claude Code at user scope.
 
 ## How to test
-1. Open https://chat2shop-seven.vercel.app on your phone and sign in. The dashboard should load.
-2. In a terminal, run `vercel whoami`. It should print `feexie`.
-3. **Sign the Vercel MCP server in (your step):**
-   - In Claude Code, type `/mcp`, select `plugin:vercel:vercel`, and choose Authenticate.
-   - Check that the sign-in page is on `vercel.com` and approve it.
-   - Afterwards, `claude mcp list` should show it as Connected.
-   - Then ask me to run the guide's two read-only checks: a docs search and listing your teams.
+1. `cd web`, then `npm test`. You should see 363 passed.
+2. **Consent notice:** after this push deploys, open `/onboarding` while signed in as a user with no shop yet (for example a vendor you invite). The notice ends with "For data requests or questions, email yusuf.axora@gmail.com." Once they finish onboarding, their `vendors` row has `consent_version` `3`.
+3. **Fix the business name:**
+   - In Supabase, open **Table Editor → vendors**.
+   - Find the row with `CCalabar Kitchen` and change `business_name` to the corrected spelling.
+   - Reload the dashboard: the welcome line shows the new name.
 
 ## Not done or broken
-- **The Vercel MCP server isn't signed in yet,** so the guide's last check (a docs search, then listing your teams) hasn't run. It needs step 3 above.
-- **The plugin warns it "needs bun"** for some packages, and bun isn't installed. Its hooks run on `node`, which you have. bun looks like it's only for the plugin's own build and tests. I didn't install bun; say if you want it.
-- **D-10a is still deferred** (no sending domain).
+- **The business name isn't fixed yet.** It's live data in Supabase, and there's no edit field in the dashboard (only onboarding sets it). See step 3 above.
+- **The Vercel MCP server still needs your sign-in:** in Claude Code, `/mcp` → `plugin:vercel:vercel` → Authenticate. Then I'll run the docs search and teams list checks.
+- D-10a is still deferred (no sending domain).
 
 ## Decisions needed
-- **Plugin telemetry:** the Vercel plugin sends anonymous usage events to Vercel by default (a daily ping, a random install ID, and the names of its skills when used; no prompts, commands or file paths). Keep it, or turn it off with the environment variable `VERCEL_PLUGIN_TELEMETRY=off`?
+- **Spelling:** your message says "Calaber kitchen", but the name in Supabase is "CCalabar Kitchen", with "Calabar" like the city. Should it be "Calabar Kitchen" (only the extra C removed), or exactly "Calaber Kitchen"?
+- Should vendors be able to edit their business name in Settings? It's a small addition, and it would let vendors fix typos like this themselves.
+- **Vercel plugin telemetry:** keep it, or set `VERCEL_PLUGIN_TELEMETRY=off`?
 - Monthly price to test in the pilot (₦5,000 is the working figure). Still open.
 
 ## Suggested next task

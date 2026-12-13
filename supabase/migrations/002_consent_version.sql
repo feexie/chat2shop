@@ -4,6 +4,8 @@
 -- what. The versions are defined in web/lib/consent.ts (CONSENT_VERSION):
 --   '1'  first notice, used from D-04 (no contact line)
 --   '2'  adds the contact for data requests
+--   '3'  new data request contact (yusuf.axora@gmail.com); app-only change,
+--        nothing to run here
 -- Existing vendors agreed to version 1, so they are backfilled with '1'.
 -- No default: the app must always say which version was shown.
 --

@@ -7,11 +7,13 @@
 // data, new use), existing vendors should be asked to agree again.
 //   1: first notice (D-04)
 //   2: adds the contact for data requests
+//   3: data request contact changed to yusuf.axora@gmail.com (same data and
+//      uses, so vendors who agreed to 2 need not agree again)
 
-export const CONSENT_VERSION = "2";
+export const CONSENT_VERSION = "3";
 
 /** Where vendors send requests for a copy or deletion of their data. */
-export const DATA_REQUEST_EMAIL = "yusuf.muhammad@ecityenergy.com";
+export const DATA_REQUEST_EMAIL = "yusuf.axora@gmail.com";
 
 export const CONSENT_NOTICE_TITLE = "How we use your data";
 
