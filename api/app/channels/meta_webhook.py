@@ -14,7 +14,10 @@ Docs (checked 13 Dec 2026, Graph API v27.0):
 The signature covers the body exactly as sent (Meta signs the escaped-unicode
 form it transmits), so we hash the raw bytes and never re-serialised JSON.
 Meta wants a 200 quickly (Messenger: within 5 seconds) and retries anything
-else, so a valid event is acknowledged at once. Storing it is A-03.
+else. Vercel's Python runtime may stop work left after the response
+(docs/ARCHITECTURE.md), so buyer messages are normalised and stored before we
+answer: one database call per message. If storing fails we answer 500 and Meta
+retries; messages already stored are then ignored as duplicates.
 Never log payload contents: they hold buyers' messages and phone numbers.
 """
 
@@ -22,15 +25,29 @@ import hashlib
 import hmac
 import json
 import logging
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from supabase import Client
 
+from app.channels.normalise import parse_meta_payload
+from app.channels.store import store_messages
 from app.config import Settings, get_settings
+from app.db import SupabaseNotConfigured, get_db
 
 logger = logging.getLogger("chat2shop.meta")
 AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def db_provider() -> Callable[[], Client]:
+    """Returns get_db itself, so the client is only built after the signature check."""
+    return get_db
+
+
+DbProvider = Annotated[Callable[[], Client], Depends(db_provider)]
 router = APIRouter()
 
 SIGNATURE_HEADER = "X-Hub-Signature-256"
@@ -86,7 +103,7 @@ def verify_subscription(request: Request, settings: AppSettings) -> Response:
 
 
 @router.post("/webhooks/meta")
-async def receive_event(request: Request, settings: AppSettings) -> Response:
+async def receive_event(request: Request, settings: AppSettings, db: DbProvider) -> Response:
     secret = settings.meta_app_secret.get_secret_value()
     if not secret:
         logger.error("meta_app_secret_missing")
@@ -108,5 +125,24 @@ async def receive_event(request: Request, settings: AppSettings) -> Response:
 
     counts = event_counts(payload)
     level = logging.INFO if counts["object"] in KNOWN_OBJECTS else logging.WARNING
-    logger.log(level, "meta_event_received", extra={"fields": counts})
+    messages = parse_meta_payload(payload)
+    logger.log(level, "meta_event_received", extra={"fields": counts | {"messages": len(messages)}})
+    if not messages:
+        return JSONResponse({"status": "received"}, status_code=200)
+
+    try:
+        # supabase-py is synchronous: keep it off the event loop.
+        outcomes = await run_in_threadpool(store_messages, db(), messages)
+    except SupabaseNotConfigured:
+        logger.error("meta_store_not_configured")
+        return JSONResponse({"error": "not_configured"}, status_code=503)
+    except Exception as error:
+        # Type and Postgres code only: a database error message can quote the
+        # row it refused, buyer text included.
+        logger.error(
+            "meta_store_failed",
+            extra={"fields": {"error_type": type(error).__name__, "code": getattr(error, "code", None)}},
+        )
+        return JSONResponse({"error": "store_failed"}, status_code=500)
+    logger.info("meta_messages_stored", extra={"fields": outcomes})
     return JSONResponse({"status": "received"}, status_code=200)

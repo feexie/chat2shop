@@ -1,0 +1,26 @@
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "id": "IG_1",
+      "time": 1797170000000,
+      "messaging": [
+        {"sender": {"id": "IGSID_1"}, "recipient": {"id": "IG_1"}, "timestamp": 1797170000000, "message": {"mid": "aWdf_TEXT", "text": "How much is the ankara midi?"}},
+        {"sender": {"id": "IGSID_1"}, "recipient": {"id": "IG_1"}, "timestamp": 1797170001000, "message": {"mid": "aWdf_AUDIO", "attachments": [{"type": "audio", "payload": {"url": "https://cdn.example.com/ig-audio.mp4"}}]}},
+        {"sender": {"id": "IGSID_1"}, "recipient": {"id": "IG_1"}, "timestamp": 1797170002000, "message": {"mid": "aWdf_REEL", "attachments": [{"type": "ig_reel", "payload": {"url": "https://cdn.example.com/reel", "title": "New drop"}}]}},
+        {"sender": {"id": "IGSID_1"}, "recipient": {"id": "IG_1"}, "timestamp": 1797170003000, "message": {"mid": "aWdf_UNSUPPORTED", "is_unsupported": true}},
+        {"sender": {"id": "IGSID_1"}, "recipient": {"id": "IG_1"}, "timestamp": 1797170004000, "message": {"mid": "aWdf_TEXT", "is_deleted": true}},
+        {"sender": {"id": "IG_1"}, "recipient": {"id": "IGSID_1"}, "timestamp": 1797170005000, "message": {"mid": "aWdf_ECHO", "is_echo": true, "text": "Yes o"}},
+        {"sender": {"id": "IG_1"}, "recipient": {"id": "IG_1"}, "timestamp": 1797170006000, "message": {"mid": "aWdf_SELF", "is_self": true, "text": "test"}}
+      ]
+    },
+    {
+      "id": "IG_1",
+      "time": 1797170010000,
+      "changes": [
+        {"field": "messages", "value": {"sender": {"id": "IGSID_2"}, "recipient": {"id": "IG_1"}, "timestamp": "1797170010000", "message": {"mid": "aWdf_CHANGES", "text": "hello from a dashboard test"}}},
+        {"field": "comments", "value": {"id": "C1", "text": "nice"}}
+      ]
+    }
+  ]
+}

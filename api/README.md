@@ -12,6 +12,8 @@ Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webho
 | `app/config.py` | Settings from environment variables (and `api/.env` locally) |
 | `app/db.py` | `get_db()`: the one Supabase client, with the service role key, made on first use |
 | `app/channels/meta_webhook.py` | `GET` and `POST /webhooks/meta`: Meta verification and signed events (setup: `docs/META_SETUP.md`) |
+| `app/channels/normalise.py` | WhatsApp, Instagram and Messenger payloads into one `IncomingMessage` shape |
+| `app/channels/store.py` | Stores incoming messages through the database function `ingest_incoming_message` (migration 004) |
 | `app/log.py` | JSON logs to stdout. Never log message text, phone numbers, names, query strings or bodies |
 | `tests/` | pytest tests |
 | `pyproject.toml` | What Vercel installs (`dependencies`), the Vercel entrypoint (`[tool.vercel] entrypoint = "app.main:app"`), pytest and ruff settings |

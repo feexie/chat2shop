@@ -67,10 +67,11 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
   - Accept: Meta's webhook verification succeeds; requests with a bad signature get 401; tests for both.
-  - Status (13 Dec 2026): code, tests and `docs/META_SETUP.md` done; waiting for Yusuf to create the Meta app, set `META_APP_SECRET` and `META_VERIFY_TOKEN` on Vercel and click "Verify and save" in Meta. Then tick.
+  - Status (13 Dec 2026, evening): Verify and save succeeded (Vercel log `meta_subscription_verified`, 200, from `facebookplatform/1.0` at 18:16 UTC) and a bad signature gets 401 in production. Not ticked yet, as Yusuf asked to tick only once a signed event from Meta is seen: the 2 test events shown in Meta's dashboard never reached Vercel (no POST from Meta in the request log). Waiting for one test event to arrive with 200.
 
-- [ ] **A-03 Normalise and store messages.** Parse WhatsApp, Instagram and Messenger payloads into one internal schema; upsert buyers and conversations; store messages; ignore duplicates by channel message id.
+- [x] **A-03 Normalise and store messages.** Parse WhatsApp, Instagram and Messenger payloads into one internal schema; upsert buyers and conversations; store messages; ignore duplicates by channel message id.
   - Accept: fixture payloads for all three channels parse correctly (tests); duplicates ignored.
+  - Done 13 Dec 2026: `api/app/channels/normalise.py`, `store.py`, migration `004_ingest_messages.sql` (checked by `supabase/tests/ingest_check.sql`). Yusuf must run 004 in Supabase before live messages are stored.
 
 - [ ] **A-04 Send adapters.** Send text and image (product card) on each channel; record `sent` or `failed`; count outgoing messages in `usage_counters`.
   - Accept: a test message reaches Yusuf's own WhatsApp, Instagram and Messenger test accounts.

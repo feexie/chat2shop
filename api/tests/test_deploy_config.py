@@ -52,13 +52,15 @@ def test_tests_and_secrets_are_not_uploaded_to_vercel():
         assert entry in ignored
 
 
-def test_vercel_json_runs_in_paris_and_skips_builds_without_api_changes():
+def test_api_and_web_run_in_paris_and_skip_builds_without_own_changes():
     import json
 
     config = json.loads((API_DIR / "vercel.json").read_text(encoding="utf-8"))
     # Same place as Supabase (eu-west-3); Hobby allows one region.
     assert config["regions"] == ["cdg1"]
     web = json.loads((API_DIR.parent / "web" / "vercel.json").read_text(encoding="utf-8"))
+    # The dashboard runs next to Supabase too (Yusuf, 13 Dec 2026).
+    assert web["regions"] == ["cdg1"]
     assert config["ignoreCommand"] == web["ignoreCommand"]
     assert 'git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .' in config["ignoreCommand"]
     # A dashboard Redeploy of the same commit must build (e.g. after changing a secret).

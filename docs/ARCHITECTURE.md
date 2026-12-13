@@ -57,11 +57,11 @@ web/  Next.js vendor dashboard (Vercel free tier)
 
 Sources: https://vercel.com/docs/functions/limitations, https://vercel.com/docs/functions/configuring-functions/duration, https://vercel.com/docs/fluid-compute, https://vercel.com/docs/plans/hobby, https://vercel.com/docs/frameworks/backend/fastapi.
 
-**Region.** The API function runs in `cdg1` (Paris, France; AWS eu-west-3), the same place as the Supabase database (West EU, Paris, eu-west-3), so database calls stay short. Set in `api/vercel.json` (`"regions": ["cdg1"]`). Hobby allows one region. Docs: https://vercel.com/docs/functions/configuring-functions/region, https://vercel.com/docs/regions. The dashboard (`web/`) is still on Vercel's default, `iad1` (Washington, D.C.).
+**Region.** The API function runs in `cdg1` (Paris, France; AWS eu-west-3), the same place as the Supabase database (West EU, Paris, eu-west-3), so database calls stay short. The dashboard (`web/`) runs there too, so its server-side Supabase calls stay short. Set in `api/vercel.json` and `web/vercel.json` (`"regions": ["cdg1"]`). Hobby allows one region per project. Docs: https://vercel.com/docs/functions/configuring-functions/region, https://vercel.com/docs/regions.
 
 **Builds only when their folder changes.** `web/vercel.json` and `api/vercel.json` each have an `ignoreCommand`. It compares the last deployed commit (`VERCEL_GIT_PREVIOUS_SHA`) with the new one, limited to the project's own folder. Exit 0 skips the build. Anything else builds: a change in the folder, a first deploy, a **redeploy of the same commit** (previous SHA equals `git rev-parse HEAD`, as after changing an environment variable and clicking Redeploy), or a commit too old for Vercel's depth-10 clone. Docs: https://vercel.com/kb/guide/how-do-i-use-the-ignored-build-step-field-on-vercel, https://vercel.com/docs/environment-variables/system-environment-variables.
 
-**No work after the response.** Vercel's Python runtime has no `waitUntil` equivalent (it exists only for JavaScript), and the docs don't say whether FastAPI background tasks finish after the response. So webhook handlers do their essential work (verify, store) before answering, and slow work (agent reply, transcription) needs its own trigger. Decide how in A-03 and A-07 (options: process inside the request within Meta's time limit, or Vercel Queues). Messenger requires a 200 within 5 seconds.
+**No work after the response.** Vercel's Python runtime has no `waitUntil` equivalent (it exists only for JavaScript), and the docs don't say whether FastAPI background tasks finish after the response. So webhook handlers do their essential work (verify, store) before answering, and slow work (agent reply, transcription) needs its own trigger. Messenger requires a 200 within 5 seconds. A-03 decision: `POST /webhooks/meta` stores every buyer message before answering, with one database call per message (`ingest_incoming_message`, see section 8); a storage error answers 500 so Meta retries, and duplicates are ignored. How the agent reply and transcription are triggered is decided in A-05 and A-07 (options: inside the request within Meta's limit, or Vercel Queues).
 
 Not yet checked: which scheduler P-05 uses (GitHub Actions cron is the free default).
 
@@ -107,9 +107,9 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 | `categories` | `vendor_id`, `name` |
 | `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` bigint, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path` (Storage bucket `product-photos`: `<vendor_id>/<uuid>.jpg`, max 1600 px, plus `<uuid>-thumb.jpg` at 400 px; public read, writes only to the vendor's own folder), `search` tsvector |
 | `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one promo per category at any moment (`[starts_at, ends_at)` ranges may not overlap; times shown in WAT, UTC+1) |
-| `buyers` | `vendor_id`, `channel`, `channel_user_id`, `display_name` |
+| `buyers` | `vendor_id`, `channel`, `channel_user_id` (WhatsApp: business-scoped user id (BSUID), or the number if Meta sends no BSUID; Messenger PSID; Instagram IGSID), `display_name`, `phone` (WhatsApp number when Meta sends it; buyers with usernames may have none) |
 | `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
-| `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`), `body`, `transcript`, `status` (`draft`, `sent`, `rejected`, `failed`), `channel_message_id` |
+| `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`, `other` for video, stickers, locations and the like), `body` (text, button title or caption), `transcript`, `media_id` (WhatsApp media id or Instagram/Messenger attachment URL) and `media_mime`, `status` (`draft`, `sent`, `rejected`, `failed`; null for incoming), `channel_message_id` (required for incoming; unique per vendor, so duplicate deliveries are ignored) |
 | `orders` | `vendor_id`, `buyer_id`, `conversation_id`, `product_id`, `size`, `colour`, `qty`, `unit_price_kobo`, `discount_pct`, `amount_kobo`, `status` (`held`, `awaiting_payment`, `paid`, `cancelled`, `expired`), `hold_expires_at`, `gateway`, `gateway_reference`, `pay_account_number`, `pay_bank_name`, `paid_at` |
 | `payment_events` | `order_id`, `gateway`, `event_id` (unique, for idempotency), `payload` jsonb, `signature_ok` bool, `status_check` text, `received_at` |
 | `alerts` | `vendor_id`, `kind` (`paid`, `unconfirmed_claim`, `low_stock`, `draft_waiting`), `order_id`, `sent_at` |
@@ -142,7 +142,7 @@ See `.env.example`. Never commit `.env`.
 ## 8. Key flows
 
 **Buyer message → reply**
-1. `POST /webhooks/meta` → verify signature → normalise to `{vendor, channel, buyer, kind, text|media}` → store message.
+1. `POST /webhooks/meta` → verify signature → normalise (`api/app/channels/normalise.py`) → store with `ingest_incoming_message` (`api/app/channels/store.py`, migration 004): vendor from `channel_accounts`, upsert buyer and conversation, insert message unless its `channel_message_id` is already stored. Skipped: WhatsApp statuses, reactions, echoes of the business's own messages, deletes, edits, read receipts.
 2. If audio: transcribe, store transcript.
 3. If the conversation is paused (hand-off), stop.
 4. Agent runs with tools (see `AGENT_SPEC.md`); output is a reply plan with text and price slots.
