@@ -1,0 +1,25 @@
+# Render Blueprint for api/ (free web service, no Docker).
+# Spec: https://render.com/docs/blueprint-spec
+# Python version: pinned by .python-version at the repo root (https://render.com/docs/python-version).
+# Port: Render sets PORT (default 10000); bind to 0.0.0.0 (https://render.com/docs/web-services).
+services:
+  - type: web
+    name: chat2shop-api
+    runtime: python
+    plan: free
+    region: frankfurt # closest Render region to Nigeria; cannot be changed after creation
+    rootDir: api
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      # Secrets: Render asks for these when the Blueprint is first created.
+      # Add later secrets in the dashboard (Environment tab), not here.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

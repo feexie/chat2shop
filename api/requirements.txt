@@ -1,0 +1,7 @@
+# Runtime dependencies for api/ (Python 3.12). Pinned; upgrade on purpose.
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+supabase==2.34.1
+httpx==0.28.1

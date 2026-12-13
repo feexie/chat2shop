@@ -57,12 +57,13 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 - [x] **D-11 Deploy.** Deploy `web/` to Vercel (free), connected to Supabase. Add the production URL to `README.md`.
   - Accept: Yusuf can sign in on his phone at the live URL and add a product.
 
-**Gate 1:** Yusuf adds 10 real products and sets a Friday deal on the live dashboard.
+**Gate 1:** Yusuf adds 10 real products and sets a Friday deal on the live dashboard. *Passed 13 Dec 2026 (Yusuf confirmed).*
 
 ## Phase 2: Agent and channels
 
 - [ ] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Dockerless deploy steps for Render (free).
   - Accept: `pytest` passes; `/health` returns ok locally and on Render.
+  - Status (13 Dec 2026): done locally; waiting for Yusuf's Render deploy (`api/README.md`) to confirm `/health` there, then tick.
 
 - [ ] **A-02 Meta webhook.** `GET /webhooks/meta` verification and `POST /webhooks/meta` with `X-Hub-Signature-256` validation. Write `docs/META_SETUP.md`: creating the Meta app, adding WhatsApp, Instagram and Messenger, test numbers and test users, business verification, app review notes.
   - Accept: Meta's webhook verification succeeds; requests with a bad signature get 401; tests for both.
