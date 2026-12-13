@@ -15,6 +15,8 @@ This repository holds two things:
   - Vercel project `chat2shop`, team `yusufs-projects-70ccf193`, Root Directory `web`.
   - Every push to `main` deploys.
   - Supabase Auth: the Site URL is this address; redirect URLs are `https://chat2shop-seven.vercel.app/**` and `http://localhost:3000/**`.
+- **API (production):** https://chat2shop-api.vercel.app (`/health` returns `{"status":"ok"}`)
+  - Vercel project `chat2shop-api`, same team, Root Directory `api`. Every push to `main` deploys. Setup and limits in `api/README.md`.
 - **Prototype (ideathon demo):** served by GitHub Pages from the repo root.
 
 ## Folder layout

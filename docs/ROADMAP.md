@@ -61,7 +61,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 ## Phase 2: Agent and channels
 
-- [ ] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Deployed to Vercel (free) as a separate project with Root Directory `api`; Render steps kept as an alternative.
+- [x] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Deployed to Vercel (free) as a separate project with Root Directory `api`; Render steps kept as an alternative.
   - Accept: `pytest` passes; `/health` returns ok locally and on the Vercel API URL.
   - Changed 13 Dec 2026: Vercel instead of Render, because Render needs a credit card for new accounts and its free plan sleeps (bad for Meta webhooks).
 

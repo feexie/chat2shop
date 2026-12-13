@@ -1,64 +1,71 @@
 # Progress report
 
 ## Date and task
-13 December 2026. A-01 API service. Gate 1 recorded as passed (you confirmed 10+ products and a Friday deal live).
+13 December 2026. A-01 API service, moved from Render to Vercel. **A-01 is ticked.**
 
 ## Done
-- **The API service exists** in `api/` (FastAPI) and runs locally.
-  - `GET /health` returns `{"status":"ok"}`. Render will use it as its health check.
-  - `/health` doesn't touch Supabase, so it stays fast and works even before secrets are set.
-- **Settings from env.** `app/config.py` reads environment variables, and `api/.env` locally.
-  - The service role key is held as a secret value, so it never shows up when settings are printed or logged.
-  - New variables `APP_ENV` and `LOG_LEVEL` are in `.env.example` with comments. A test fails if an API setting is ever missing from `.env.example`.
-- **Supabase client.** `app/db.py` provides `get_db()`, the one service-role client.
-  - It is created on first use. It keeps no user session, and database calls time out after 10 seconds.
-  - Checked against the Supabase Python docs and the installed library.
-- **Structured logging.** Every log line is one JSON object on stdout, which is where Render shows logs.
-  - Each request logs its id, method, path, status and duration.
-  - Query strings, bodies and message text are never logged (NDPA). Uvicorn's own access log is switched off because it prints full URLs.
-- **Tests.** pytest is set up with 15 tests: health, request logging without query strings, settings, the db client and the log format. `ruff format` and `ruff check` are clean.
-- **Checked by hand:** I started the server locally. `curl localhost:8765/health` returned `{"status":"ok"}` and the JSON log lines looked right.
-- **Render deploy is ready, not done.** `render.yaml` (a Render Blueprint) describes a free web service: Python 3.12, region Frankfurt, health check `/health`. The step-by-step guide is in `api/README.md`. All settings were checked against Render's docs.
-- **Gate 1** is marked as passed in `docs/ROADMAP.md`.
+- **The API is live on Vercel:** https://chat2shop-api.vercel.app/health returns `{"status":"ok"}` (checked from here after the deploy).
+  - It is its own Vercel project, `chat2shop-api`, in the same team as the dashboard. Root Directory `api`, framework FastAPI, entrypoint `app.main:app`, Python 3.12.
+  - It's connected to GitHub, so every push to `main` deploys it, like the dashboard.
+  - I created the project and its settings with the Vercel CLI, signed in as you.
+- **Checked on the live URL:**
+  - `/docs` and `/openapi.json` return 404 in production, as intended.
+  - Unknown paths return 404.
+  - Every response has an `x-request-id`.
+  - The live logs show our one-line JSON entries, with no query strings: a test phone number in a query string was not logged.
+- **One deploy fix along the way.** The first deploy crashed with "No module named fastapi". Vercel installs packages from `pyproject.toml` when that file exists, and it had none listed, so `requirements.txt` was ignored.
+  - The packages are now listed in `pyproject.toml` as well, and a test fails if the two lists ever differ.
+- **Settings in Vercel:**
+  - `APP_ENV=production` for production and `development` for previews.
+  - `LOG_LEVEL=INFO`.
+- **Checked against Vercel's docs** (FastAPI, Python runtime, Python version, function limits, duration, Fluid compute, Hobby plan). Doc links are in the code comments and in `docs/ARCHITECTURE.md`.
+- **Function limits written down** in `docs/ARCHITECTURE.md`, under "API hosting limits":
+  - 300 s per request (default and maximum on Hobby)
+  - 4.5 MB request and response bodies
+  - 2 GB memory
+  - 500 MB bundle
+  - 500 ms shutdown cleanup
+  - monthly allowances (1M invocations, 4 active CPU-hours)
+- **Render kept as an alternative.** `render.yaml` and the steps in `api/README.md` are marked "not used", with the reason (card needed, free plan sleeps).
+- **A-01's acceptance check** now reads "`/health` returns ok locally and on the Vercel API URL", with a note on why it changed.
+- **Checks:** `pytest` passes 20 tests (up from 15), and ruff is clean. The dashboard redeployed fine and still loads.
 
 ## Files changed
-- `api/app/main.py`: new. FastAPI app, `/health`, request log middleware, `/docs` in development only.
-- `api/app/config.py`: new. Settings from env.
-- `api/app/db.py`: new. Service-role Supabase client.
-- `api/app/log.py`: new. JSON log formatter and setup.
-- `api/app/__init__.py`, `api/tests/__init__.py`: new, empty.
-- `api/tests/conftest.py`, `test_health.py`, `test_config.py`, `test_db.py`, `test_log.py`: new tests.
-- `api/requirements.txt`: new. Pinned runtime packages (fastapi, uvicorn, pydantic, pydantic-settings, supabase, httpx).
-- `api/requirements-dev.txt`: new. Adds pytest and ruff.
-- `api/pyproject.toml`: new. pytest and ruff settings.
-- `api/README.md`: how to run, test and deploy to Render.
-- `render.yaml`: new. Render Blueprint for the API.
-- `.python-version`: new. `3.12`, so Render uses Python 3.12.
-- `.env.example`: `APP_ENV` and `LOG_LEVEL` added.
-- `docs/ROADMAP.md`: Gate 1 passed; A-01 status note.
+- `api/pyproject.toml`: `[tool.vercel] entrypoint = "app.main:app"`; packages listed in `dependencies`.
+- `api/.python-version`: new, `3.12`, read by Vercel.
+- `api/.vercelignore`: new; keeps `.venv`, `.env` and tests out of uploads.
+- `api/tests/test_deploy_config.py`: new. Checks the entrypoint is the FastAPI app, Python 3.12 is pinned, packages are pinned and match between `pyproject.toml` and `requirements.txt`, and secrets and tests are ignored.
+- `api/README.md`: "Deploy (Vercel, free)" section with the settings and environment variables; Render moved to "Alternative (not used)".
+- `render.yaml`: marked as an alternative only.
+- `docs/ARCHITECTURE.md`: hosting is Vercel for both projects; new "API hosting limits" table.
+- `docs/ROADMAP.md`: A-01 ticked, acceptance check changed; P-05 note on schedulers.
+- `README.md`: API production URL and project.
 - `PROGRESS.md`: this report.
 
 ## How to test
-1. **Tests (PowerShell):**
+1. Open https://chat2shop-api.vercel.app/health on your phone. You should see `{"status":"ok"}`.
+2. Tests (PowerShell):
    - `cd api`
-   - `python -m venv .venv` (or `py -3.12 -m venv .venv` if you install 3.12)
-   - `.venv\Scripts\Activate.ps1`
+   - `.venv\Scripts\Activate.ps1` (set up as in `api/README.md`)
    - `pip install -r requirements-dev.txt`
-   - `pytest`. You should see 15 passed.
-2. **Local server:** `uvicorn app.main:app --reload --port 8000`, then open http://localhost:8000/health. You should see `{"status":"ok"}`.
-3. **Render:** follow "Deploy to Render" in `api/README.md` (New → Blueprint → the chat2shop repo, then paste the two Supabase secrets). Then open `https://<your-service>.onrender.com/health` and send me the URL.
+   - `pytest`. You should see 20 passed.
+3. In Vercel, open project **chat2shop-api** → Settings:
+   - Root Directory is `api`.
+   - Environment Variables shows `APP_ENV` and `LOG_LEVEL`.
 
 ## Not done or broken
-- **A-01 is not ticked yet.** One of its checks is "`/health` returns ok on Render", and only you can create the Render service (it needs your Render account). Once you send the live URL, I'll check it and tick A-01.
-- **Only Python 3.14 is on this computer.** I developed and tested with 3.14, but the code targets 3.12 (ruff checks for that), and Render will run 3.12. You can install 3.12 if you want an exact local match; it isn't required.
-- **No live Supabase call was made.** There is no `api/.env` yet. The client is tested to build correctly, and the first real queries come in A-03.
-- One harmless test warning: Starlette deprecates using `httpx` in its test client. Tests still pass, and I left it alone rather than switch packages without a reason.
-- D-10a still deferred (no sending domain). The Vercel MCP checks are still waiting on a reconnect (see the last report).
+- **Supabase secrets aren't in the API project yet.** They aren't on this computer, so I couldn't add them. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (mark it **Sensitive**) in Vercel → chat2shop-api → Settings → Environment Variables, then redeploy. `/health` doesn't need them; A-03 does.
+- The first commit of this change (`a4b8a61`) deployed a broken API for about two minutes, before the fix (`7a3ab20`). Nothing used the API yet.
+- **Not checked yet, before A-02:**
+  - whether FastAPI background tasks finish after the response on Vercel
+  - Vercel's cron limits on Hobby, for P-05
+- **Both projects rebuild on every push**, even when only `web/` or only `api/` changed. Harmless now, but it uses build minutes. An "ignored build step" can fix it later.
+- D-10a still deferred (no sending domain).
 
 ## Decisions needed
-- **Render region:** I picked Frankfurt, the closest Render region to Nigeria. It can't be changed once the service exists, so say now if you want another one.
-- **Free plan sleep:** Render's free service sleeps after 15 minutes idle, and the first request after that is slow. That's fine for building. Before real buyers' webhooks arrive (Gate 2), we need either a keep-awake ping or a paid plan. No action now.
+- **Region:** the API function runs in Vercel's default region, Washington (`iad1`). It should sit next to the Supabase database. Which region is your Supabase project in (Supabase → Project Settings → General)? If it's in Europe, I'll move the API to London or Frankfurt in a small follow-up.
+- **Commercial use on Hobby:** Vercel's free plan pages I read don't say the plan is non-commercial. They point to the Terms of Service for that, which I didn't read. Please check the terms before the paid pilot starts, since vendors will pay for Chat2Shop.
 - Monthly price to test in the pilot (₦5,000 is the working figure). Still open.
 
 ## Suggested next task
-A-02 Meta webhook (after you deploy A-01 to Render and I tick it).
+A-02 Meta webhook.
