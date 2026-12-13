@@ -13,8 +13,8 @@ Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webho
 | `app/db.py` | `get_db()`: the one Supabase client, with the service role key, made on first use |
 | `app/log.py` | JSON logs to stdout. Never log message text, phone numbers, names, query strings or bodies |
 | `tests/` | pytest tests |
-| `requirements.txt` | What Vercel installs. `requirements-dev.txt` adds pytest and ruff |
-| `pyproject.toml` | Vercel entrypoint (`[tool.vercel] entrypoint = "app.main:app"`), pytest and ruff settings |
+| `pyproject.toml` | What Vercel installs (`dependencies`), the Vercel entrypoint (`[tool.vercel] entrypoint = "app.main:app"`), pytest and ruff settings |
+| `requirements.txt` | The same packages, for local setup and Render. A test fails if it differs from `pyproject.toml`. `requirements-dev.txt` adds pytest and ruff |
 | `.python-version` | `3.12`, read by Vercel |
 | `.vercelignore` | Keeps `.venv`, `.env` and tests out of the upload |
 

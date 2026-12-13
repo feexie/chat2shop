@@ -35,6 +35,17 @@ def test_runtime_dependencies_are_pinned():
     assert any(line.startswith("fastapi==") for line in lines)
 
 
+def test_vercel_and_render_install_the_same_packages():
+    # Vercel installs from pyproject.toml; Render and local setup from requirements.txt.
+    config = tomllib.loads((API_DIR / "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = [
+        line.strip()
+        for line in (API_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    assert sorted(config["project"]["dependencies"]) == sorted(requirements)
+
+
 def test_tests_and_secrets_are_not_uploaded_to_vercel():
     ignored = (API_DIR / ".vercelignore").read_text(encoding="utf-8").splitlines()
     for entry in (".env", ".venv/", "tests/"):
