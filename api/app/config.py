@@ -9,10 +9,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 API_DIR = Path(__file__).resolve().parent.parent
+
+DEFAULT_GROQ_CHAT_MODEL = "openai/gpt-oss-120b"
 
 
 class Settings(BaseSettings):
@@ -48,14 +50,20 @@ class Settings(BaseSettings):
     # token with instagram_business_basic and instagram_business_manage_messages.
     instagram_access_token: SecretStr = SecretStr("")
 
-    # Sales agent (task A-07). No default model: Groq retires models, so the
-    # choice is made in the environment. https://console.groq.com/docs/deprecations
+    # Sales agent (task A-07): silent without the key. Groq retires models, so
+    # check https://console.groq.com/docs/deprecations before changing the model.
     groq_api_key: SecretStr = SecretStr("")
-    groq_chat_model: str = ""
+    groq_chat_model: str = DEFAULT_GROQ_CHAT_MODEL
+
+    @field_validator("groq_chat_model")
+    @classmethod
+    def blank_model_means_default(cls, value: str) -> str:
+        """.env.example lists the name with no value; a copied blank must not switch the agent off."""
+        return value.strip() or DEFAULT_GROQ_CHAT_MODEL
 
     @property
     def agent_configured(self) -> bool:
-        return bool(self.groq_api_key.get_secret_value() and self.groq_chat_model)
+        return bool(self.groq_api_key.get_secret_value())
 
     @property
     def supabase_configured(self) -> bool:

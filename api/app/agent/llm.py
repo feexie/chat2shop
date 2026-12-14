@@ -28,18 +28,22 @@ class LlmError(Exception):
         self.code = code
 
 
+def request_body(model: str, messages: list[dict[str, str]]) -> dict[str, Any]:
+    return {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.2,
+        "max_completion_tokens": MAX_COMPLETION_TOKENS,
+        "response_format": {"type": "json_object"},
+    }
+
+
 def complete_json(http: httpx.Client, settings: Settings, messages: list[dict[str, str]]) -> dict[str, Any]:
     try:
         response = http.post(
             GROQ_CHAT_URL,
             headers={"Authorization": f"Bearer {settings.groq_api_key.get_secret_value()}"},
-            json={
-                "model": settings.groq_chat_model,
-                "messages": messages,
-                "temperature": 0.2,
-                "max_completion_tokens": MAX_COMPLETION_TOKENS,
-                "response_format": {"type": "json_object"},
-            },
+            json=request_body(settings.groq_chat_model, messages),
             timeout=TIMEOUT_SECONDS,
         )
     except httpx.TimeoutException:

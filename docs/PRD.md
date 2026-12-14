@@ -77,7 +77,7 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 - Detect the buyer's language per message (text and voice note). Reply in the buyer's language.
 - Vendor language setting (one or more). Whenever the buyer's language is not one of the vendor's, the inbox shows a translation of every buyer message into the vendor's language, and every agent reply with its translation.
 - Prices stay slots through translation: the guard runs on the final translated text (see AGENT_SPEC).
-- Candidate model for Hausa, Yoruba and Igbo: N-ATLaS (Llama-based, by Awarri, FMCIDE and NCAIR). Main reasoning and tool calls stay on Llama via Groq.
+- Candidate model for Hausa, Yoruba and Igbo: N-ATLaS (Llama-based, by Awarri, FMCIDE and NCAIR). Main reasoning and tool calls stay on `openai/gpt-oss-120b` via Groq.
 
 ### 5.6 Co-pilot mode (vendor online)
 

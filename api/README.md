@@ -1,6 +1,6 @@
 # api/: backend service
 
-Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webhooks, runs the sales agent (Llama on Groq), transcribes voice notes (Whisper on Groq), creates payment accounts and handles payment webhooks (OPay first), and sends vendor alerts. It uses the Supabase service role key, so every query must filter by `vendor_id` itself.
+Python 3.12 FastAPI service. It receives WhatsApp, Instagram and Messenger webhooks, runs the sales agent (`openai/gpt-oss-120b` on Groq), transcribes voice notes (Whisper on Groq), creates payment accounts and handles payment webhooks (OPay first), and sends vendor alerts. It uses the Supabase service role key, so every query must filter by `vendor_id` itself.
 
 **Status:** A-01: `GET /health`, settings from env, the Supabase client, JSON logs and tests. Hosted on Vercel as project `chat2shop-api`.
 
@@ -79,7 +79,7 @@ Environment variables (Vercel → chat2shop-api → Settings → Environment Var
 | `META_VERIFY_TOKEN` | Your random webhook verify token. Add as **Secret** | Not needed |
 | `WHATSAPP_ACCESS_TOKEN` | System User token, to send replies. Add as **Secret**. See `docs/META_SETUP.md` | Not needed |
 | `GROQ_API_KEY` | From https://console.groq.com/keys, for the sales agent. Add as **Secret** | Not needed |
-| `GROQ_CHAT_MODEL` | A current chat model. Check https://console.groq.com/docs/deprecations first | Not needed |
+| `GROQ_CHAT_MODEL` | Optional. Without it the agent uses `openai/gpt-oss-120b`. Check https://console.groq.com/docs/deprecations before changing it | Not needed |
 
 After changing a variable, redeploy (Deployments → ⋯ → Redeploy) so it takes effect.
 

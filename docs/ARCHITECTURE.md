@@ -12,7 +12,7 @@ Meta messaging APIs (one Meta app, webhooks)
 api/  FastAPI service (Vercel free tier, separate project)
   ├─ channel adapters: normalise in, send out
   ├─ speech to text (Whisper via Groq)
-  ├─ agent (Meta Llama via Groq, tool calls only)
+  ├─ agent (openai/gpt-oss-120b via Groq)
   ├─ reply composer: inserts prices from the database
   ├─ payment adapter (OPay first) + webhook
   └─ vendor alerts (WhatsApp)
@@ -35,7 +35,7 @@ web/  Next.js vendor dashboard (Vercel free tier)
 | Dashboard | Next.js (App Router, TypeScript, Tailwind CSS) | Fast to build, free hosting on Vercel |
 | Database, auth, files | Supabase | Postgres + Auth + Storage on one free tier |
 | Backend | Python 3.12, FastAPI, httpx, pydantic | Yusuf works in Python; good for webhooks and AI |
-| LLM | A current Meta Llama model on Groq that supports tool calling | Fast and has a free developer tier; check Groq's model list when building |
+| LLM | `openai/gpt-oss-120b` (open-weight model) on Groq, set by `GROQ_CHAT_MODEL` | Fast, and works on our Groq account (checked 14 Dec 2026). Groq ended its Llama chat models for free accounts in Aug 2026; check its deprecations page before changing |
 | Speech to text | Whisper on Groq | Same provider, free tier |
 | Product matching | Postgres full-text + `pg_trgm` fuzzy search | No vector database needed at pilot size |
 | Payments | OPay merchant API (Cashier / bank transfer) | Dynamic account per order with webhook |

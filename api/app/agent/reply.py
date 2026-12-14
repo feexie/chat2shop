@@ -75,7 +75,7 @@ def _reply(db: Client, http: httpx.Client, settings: Settings, incoming: Incomin
     if not vendors or vendors[0].get("auto_reply") is not True:
         return "flag_off"
     if not settings.agent_configured:
-        logger.error("agent_not_configured")  # GROQ_API_KEY or GROQ_CHAT_MODEL is missing
+        logger.error("agent_not_configured")  # GROQ_API_KEY is missing
         return "not_configured"
     if _paused(db, incoming, now):
         return "paused"

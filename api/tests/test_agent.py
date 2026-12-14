@@ -428,11 +428,26 @@ def test_no_reply_while_the_conversation_is_paused(client, db, net):
     assert_silent(db, net)
 
 
-@pytest.mark.parametrize("missing", ["groq_api_key", "groq_chat_model"])
-def test_no_reply_without_groq_settings(client, db, net, missing):
-    use_settings(**({"groq_api_key": GROQ_KEY, "groq_chat_model": "m"} | {missing: ""}))
+def test_no_reply_without_the_groq_key(client, db, net):
+    use_settings(groq_api_key="", groq_chat_model="test-model")
     buyer_says(client, "Hi")
     assert_silent(db, net)
+
+
+@pytest.mark.parametrize(
+    ("setting", "used"),
+    [
+        ({}, "openai/gpt-oss-120b"),
+        ({"groq_chat_model": " "}, "openai/gpt-oss-120b"),
+        ({"groq_chat_model": "another/model"}, "another/model"),
+    ],
+)
+def test_the_model_has_a_default(client, net, monkeypatch, setting, used):
+    monkeypatch.delenv("GROQ_CHAT_MODEL", raising=False)
+    use_settings(groq_api_key=GROQ_KEY, **setting)
+    buyer_says(client, "Hi")
+    assert json.loads(net.groq[0].content)["model"] == used
+    assert len(net.meta) == 1
 
 
 def test_our_own_messages_are_never_answered(client, db, net):
