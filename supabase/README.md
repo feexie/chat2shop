@@ -48,6 +48,11 @@ Then run each later migration (`002_…`, `003_…`) the same way, in number ord
 - Check: paste all of `supabase/tests/send_check.sql`, click **Run** (confirm the destructive-operation warning). The result is one row: `All send checks passed`. Then re-run `tests/rls_check.sql`.
 - A second run fails with `column "send_error" of relation "messages" already exists`, which is harmless; the file runs in one transaction, so nothing changes.
 
+**1e. Migration 006 (auto-reply).** Paste all of `supabase/migrations/006_auto_reply.sql`, click **Run**.
+- Expected: "Success. No rows returned".
+- Check: paste all of `supabase/tests/auto_reply_check.sql`, click **Run** (confirm the destructive-operation warning). The result is one row: `All auto-reply checks passed`.
+- Auto-reply is off for every vendor. For the demo, run `supabase/demo_auto_reply_on.sql`: the result lists the vendors, with `true` only for Calabar Kitchen.
+
 **2. Load the demo data (optional, safe to repeat).**
 1. **+ New query**, paste all of `supabase/seed.sql`, click **Run**.
 2. Expected: "Success. No rows returned".

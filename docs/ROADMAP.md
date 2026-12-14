@@ -89,6 +89,7 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **A-07 Agent core.** LLM call on Groq with the tools in `docs/AGENT_SPEC.md`, system prompt in `api/app/agent/prompts.py`, conversation memory (last 20 messages), price slots, composer and guard.
   - Accept: the guard blocks any unslotted price (tests with tricky cases: "15k", "N15,000", "₦15000", "fifteen thousand naira"); sizes and quantities are not blocked.
+  - Status (14 Dec 2026): **minimal version built for the video demo, before A-05 and A-06 (Yusuf's choice). Not ticked.** WhatsApp texts are answered from the whole catalogue for vendors with `vendors.auto_reply` on. Price slots, composer, guard (the acceptance tests pass), one reply per message, and a hand-over mark are done. Still to do: the live test (needs migration 006, the Groq key and a model), the tools in `docs/AGENT_SPEC.md` section 4, 20-message memory (now 10), and Instagram and Messenger.
 
 - [ ] **A-08 Draft and auto modes.** Draft mode stores replies as drafts and sends the vendor a WhatsApp message with Approve and Edit options; dashboard inbox shows drafts with Approve. Auto mode sends directly.
   - Accept: both modes work end to end on Yusuf's test accounts.

@@ -18,6 +18,10 @@ else. Vercel's Python runtime may stop work left after the response
 (docs/ARCHITECTURE.md), so buyer messages are normalised and stored before we
 answer: one database call per message. If storing fails we answer 500 and Meta
 retries; messages already stored are then ignored as duplicates.
+The sales agent (A-07) then answers WhatsApp texts in the same request, for
+vendors with auto_reply on. If Meta stops waiting and retries, the retry finds
+the message claimed and sends nothing. An agent error never changes the 200:
+the message is stored, and a retry could not help.
 Never log payload contents: they hold buyers' messages and phone numbers.
 """
 
@@ -28,13 +32,15 @@ import logging
 from collections.abc import Callable
 from typing import Annotated
 
+import httpx
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from supabase import Client
 
+from app.agent.reply import Incoming, reply_to_message
 from app.channels.normalise import parse_meta_payload
-from app.channels.store import store_messages
+from app.channels.store import Stored, count_outcomes, store_messages
 from app.config import Settings, get_settings
 from app.db import SupabaseNotConfigured, get_db
 
@@ -48,6 +54,14 @@ def db_provider() -> Callable[[], Client]:
 
 
 DbProvider = Annotated[Callable[[], Client], Depends(db_provider)]
+
+
+def http_provider() -> Callable[[], httpx.Client]:
+    """Makes the client for Groq and Meta calls; tests replace it."""
+    return httpx.Client
+
+
+HttpProvider = Annotated[Callable[[], httpx.Client], Depends(http_provider)]
 router = APIRouter()
 
 SIGNATURE_HEADER = "X-Hub-Signature-256"
@@ -84,6 +98,37 @@ def event_counts(payload: object) -> dict[str, object]:
     return {"object": obj if isinstance(obj, str) else None, "entries": len(entries), "events": events}
 
 
+def answer_texts(
+    db: Client, make_http: Callable[[], httpx.Client], settings: Settings, stored: list[Stored]
+) -> None:
+    """Runs the agent on each WhatsApp text.
+
+    Duplicates go through too: if an earlier delivery stored the message but
+    failed before answering, this one answers it; otherwise the claim stops it.
+    """
+    with make_http() as http:
+        for s in stored:
+            if s.message.channel != "whatsapp" or s.message.kind != "text" or not s.message.body:
+                continue
+            if not (s.vendor_id and s.conversation_id and s.message_id):
+                continue
+            incoming = Incoming(s.vendor_id, s.conversation_id, s.message_id, s.message.body)
+            try:
+                reply_to_message(db, http, settings, incoming)
+            except Exception as error:
+                # Type and code only, as for storage errors.
+                logger.error(
+                    "auto_reply_failed",
+                    extra={
+                        "fields": {
+                            "message_id": s.message_id,
+                            "error_type": type(error).__name__,
+                            "code": getattr(error, "code", None),
+                        }
+                    },
+                )
+
+
 @router.get("/webhooks/meta")
 def verify_subscription(request: Request, settings: AppSettings) -> Response:
     expected = settings.meta_verify_token.get_secret_value()
@@ -103,7 +148,9 @@ def verify_subscription(request: Request, settings: AppSettings) -> Response:
 
 
 @router.post("/webhooks/meta")
-async def receive_event(request: Request, settings: AppSettings, db: DbProvider) -> Response:
+async def receive_event(
+    request: Request, settings: AppSettings, db: DbProvider, http: HttpProvider
+) -> Response:
     secret = settings.meta_app_secret.get_secret_value()
     if not secret:
         logger.error("meta_app_secret_missing")
@@ -132,7 +179,7 @@ async def receive_event(request: Request, settings: AppSettings, db: DbProvider)
 
     try:
         # supabase-py is synchronous: keep it off the event loop.
-        outcomes = await run_in_threadpool(store_messages, db(), messages)
+        stored = await run_in_threadpool(store_messages, db(), messages)
     except SupabaseNotConfigured:
         logger.error("meta_store_not_configured")
         return JSONResponse({"error": "not_configured"}, status_code=503)
@@ -144,5 +191,6 @@ async def receive_event(request: Request, settings: AppSettings, db: DbProvider)
             extra={"fields": {"error_type": type(error).__name__, "code": getattr(error, "code", None)}},
         )
         return JSONResponse({"error": "store_failed"}, status_code=500)
-    logger.info("meta_messages_stored", extra={"fields": outcomes})
+    logger.info("meta_messages_stored", extra={"fields": count_outcomes(stored)})
+    await run_in_threadpool(answer_texts, db(), http, settings, stored)
     return JSONResponse({"status": "received"}, status_code=200)

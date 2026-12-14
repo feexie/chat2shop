@@ -12,6 +12,7 @@ Docs: https://supabase.com/docs/reference/python/rpc
 
 import logging
 from collections import Counter
+from dataclasses import dataclass
 from typing import Literal
 
 from supabase import Client
@@ -23,7 +24,18 @@ logger = logging.getLogger("chat2shop.store")
 Outcome = Literal["stored", "duplicate", "unknown_account"]
 
 
-def store_message(db: Client, message: IncomingMessage) -> Outcome:
+@dataclass(frozen=True)
+class Stored:
+    """What the database did with one message. Ids are ours; None for an unknown account."""
+
+    message: IncomingMessage
+    outcome: Outcome
+    vendor_id: str | None = None
+    conversation_id: str | None = None
+    message_id: str | None = None
+
+
+def store_message(db: Client, message: IncomingMessage) -> Stored:
     response = db.rpc(
         "ingest_incoming_message",
         {
@@ -58,24 +70,29 @@ def store_message(db: Client, message: IncomingMessage) -> Outcome:
                 }
             },
         )
-    return outcome
+    row = rows[0]
+    return Stored(message, outcome, row.get("vendor_id"), row.get("conversation_id"), row.get("message_id"))
 
 
-def store_messages(db: Client, messages: list[IncomingMessage]) -> dict[str, int]:
-    """Stores each message in order; returns how many had each outcome.
+def count_outcomes(stored: list[Stored]) -> dict[str, int]:
+    return dict(Counter(s.outcome for s in stored))
+
+
+def store_messages(db: Client, messages: list[IncomingMessage]) -> list[Stored]:
+    """Stores each message in order; returns what happened to each.
 
     An error stops the batch and is raised, so the webhook answers 500 and
     Meta retries the whole delivery; messages already stored come back as
     duplicates then.
     """
-    outcomes: Counter[str] = Counter()
+    results: list[Stored] = []
     for message in messages:
-        outcome = store_message(db, message)
-        outcomes[outcome] += 1
-        if outcome == "unknown_account":
+        stored = store_message(db, message)
+        results.append(stored)
+        if stored.outcome == "unknown_account":
             # The account id is ours (phone number id, Page id or IG account id), not the buyer's.
             logger.warning(
                 "message_for_unknown_account",
                 extra={"fields": {"channel": message.channel, "account_id": message.account_id}},
             )
-    return dict(outcomes)
+    return results

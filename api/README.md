@@ -77,6 +77,9 @@ Environment variables (Vercel → chat2shop-api → Settings → Environment Var
 
 | `META_APP_SECRET` | Meta app secret (checks webhook signatures). Add as **Secret**. See `docs/META_SETUP.md` | Not needed |
 | `META_VERIFY_TOKEN` | Your random webhook verify token. Add as **Secret** | Not needed |
+| `WHATSAPP_ACCESS_TOKEN` | System User token, to send replies. Add as **Secret**. See `docs/META_SETUP.md` | Not needed |
+| `GROQ_API_KEY` | From https://console.groq.com/keys, for the sales agent. Add as **Secret** | Not needed |
+| `GROQ_CHAT_MODEL` | A current chat model. Check https://console.groq.com/docs/deprecations first | Not needed |
 
 After changing a variable, redeploy (Deployments → ⋯ → Redeploy) so it takes effect.
 

@@ -61,7 +61,7 @@ Sources: https://vercel.com/docs/functions/limitations, https://vercel.com/docs/
 
 **Builds only when their folder changes.** `web/vercel.json` and `api/vercel.json` each have an `ignoreCommand`. It compares the last deployed commit (`VERCEL_GIT_PREVIOUS_SHA`) with the new one, limited to the project's own folder. Exit 0 skips the build. Anything else builds: a change in the folder, a first deploy, a **redeploy of the same commit** (previous SHA equals `git rev-parse HEAD`, as after changing an environment variable and clicking Redeploy), or a commit too old for Vercel's depth-10 clone. Docs: https://vercel.com/kb/guide/how-do-i-use-the-ignored-build-step-field-on-vercel, https://vercel.com/docs/environment-variables/system-environment-variables.
 
-**No work after the response.** Vercel's Python runtime has no `waitUntil` equivalent (it exists only for JavaScript), and the docs don't say whether FastAPI background tasks finish after the response. So webhook handlers do their essential work (verify, store) before answering, and slow work (agent reply, transcription) needs its own trigger. Messenger requires a 200 within 5 seconds. A-03 decision: `POST /webhooks/meta` stores every buyer message before answering, with one database call per message (`ingest_incoming_message`, see section 8); a storage error answers 500 so Meta retries, and duplicates are ignored. How the agent reply and transcription are triggered is decided in A-05 and A-07 (options: inside the request within Meta's limit, or Vercel Queues).
+**No work after the response.** Vercel's Python runtime has no `waitUntil` equivalent (it exists only for JavaScript), and the docs don't say whether FastAPI background tasks finish after the response. So webhook handlers do their essential work (verify, store) before answering, and slow work (agent reply, transcription) needs its own trigger. Messenger requires a 200 within 5 seconds. A-03 decision: `POST /webhooks/meta` stores every buyer message before answering, with one database call per message (`ingest_incoming_message`, see section 8); a storage error answers 500 so Meta retries, and duplicates are ignored. A-07 decision: the agent answers WhatsApp texts inside the same request, after storing. It first claims the message (`messages.auto_reply_claimed_at`), so if Meta stops waiting and retries, no second reply is sent. Transcription is decided in A-05; Messenger's 5-second limit is looked at again when the agent covers it.
 
 Not yet checked: which scheduler P-05 uses (GitHub Actions cron is the free default).
 
@@ -101,14 +101,14 @@ All tables have `id uuid primary key default gen_random_uuid()` and `created_at 
 
 | Table | Key columns |
 | --- | --- |
-| `vendors` | `auth_user_id`, `business_name`, `city`, `whatsapp_phone`, `reply_mode` (`draft` or `auto`), `business_hours` jsonb (`{"mon": {"open": "09:00", "close": "19:00"}, …, "sun": null}`, Nigeria time, null = closed; see `web/lib/settings.ts`), `delivery_note`, `low_stock_threshold` int default 2, `consent_at`, `consent_version` (data notice version, `web/lib/consent.ts`) |
+| `vendors` | `auth_user_id`, `business_name`, `city`, `whatsapp_phone`, `reply_mode` (`draft` or `auto`), `auto_reply` bool default false (pilot switch for the minimal agent; `reply_mode` has no effect on it until A-08), `business_hours` jsonb (`{"mon": {"open": "09:00", "close": "19:00"}, …, "sun": null}`, Nigeria time, null = closed; see `web/lib/settings.ts`), `delivery_note`, `low_stock_threshold` int default 2, `consent_at`, `consent_version` (data notice version, `web/lib/consent.ts`) |
 | `channel_accounts` | `vendor_id`, `channel` (`whatsapp`, `instagram`, `messenger`), `external_id` (phone number id, IG account id, page id), `status` |
 | `gateway_accounts` | `vendor_id`, `gateway` (`opay`), `merchant_id`, `status`; secrets stored in Supabase Vault or encrypted, never in plain columns |
 | `categories` | `vendor_id`, `name` |
 | `products` | `vendor_id`, `category_id`, `name`, `description`, `price_kobo` bigint, `sizes` text[], `colours` text[], `stock` int, `status` (`active`, `hidden`, `sold_out`), `photo_path` (Storage bucket `product-photos`: `<vendor_id>/<uuid>.jpg`, max 1600 px, plus `<uuid>-thumb.jpg` at 400 px; public read, writes only to the vendor's own folder), `search` tsvector |
 | `promos` | `vendor_id`, `category_id`, `discount_pct` int (1 to 90), `starts_at`, `ends_at`; at most one promo per category at any moment (`[starts_at, ends_at)` ranges may not overlap; times shown in WAT, UTC+1) |
 | `buyers` | `vendor_id`, `channel`, `channel_user_id` (WhatsApp: business-scoped user id (BSUID), or the number if Meta sends no BSUID; Messenger PSID; Instagram IGSID), `display_name`, `phone` (WhatsApp number when Meta sends it; buyers with usernames may have none) |
-| `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off) |
+| `conversations` | `vendor_id`, `buyer_id`, `channel`, `last_message_at`, `paused_until` (hand-off), `handoff_at` and `handoff_reason` (the agent said a person will follow up; short code) |
 | `messages` | `vendor_id` (copied for RLS and Realtime), `conversation_id`, `direction` (`in`, `out`), `kind` (`text`, `audio`, `image`, `product_card`, `other` for video, stickers, locations and the like), `body` (text, button title or caption), `transcript`, `media_id` (WhatsApp media id or Instagram/Messenger attachment URL) and `media_mime`, `status` (`draft`, `sent`, `rejected`, `failed`; null for incoming), `send_error` (short code when an outgoing message failed, e.g. `outside_24h_window`, `meta_131047`), `channel_message_id` (required for incoming; unique per vendor, so duplicate deliveries are ignored). Outgoing images keep their URL in `media_id` |
 | `orders` | `vendor_id`, `buyer_id`, `conversation_id`, `product_id`, `size`, `colour`, `qty`, `unit_price_kobo`, `discount_pct`, `amount_kobo`, `status` (`held`, `awaiting_payment`, `paid`, `cancelled`, `expired`), `hold_expires_at`, `gateway`, `gateway_reference`, `pay_account_number`, `pay_bank_name`, `paid_at` |
 | `payment_events` | `order_id`, `gateway`, `event_id` (unique, for idempotency), `payload` jsonb, `signature_ok` bool, `status_check` text, `received_at` |
@@ -148,6 +148,14 @@ See `.env.example`. Never commit `.env`.
 4. Agent runs with tools (see `AGENT_SPEC.md`); output is a reply plan with text and price slots.
 5. Composer fills slots from the database; guard checks for any amount not from the database.
 6. Draft mode: store as draft and alert the vendor. Auto mode: send, store as sent, increment usage counter.
+
+**Minimal agent (A-07, `api/app/agent/`, migration 006)**
+1. Runs only for WhatsApp texts to a vendor with `auto_reply` on, when the conversation is not paused and the 24-hour window is open.
+2. Claims the message with one conditional update. A crash after this means no reply rather than two.
+3. `catalogue.py` loads active and sold-out products and running deals. `llm.py` makes one Groq call that returns JSON: language, reply, products named, hand-over yes or no.
+4. `guard.py` blocks any amount the model wrote and any product reference not in the catalogue, then fills `{{price:P1}}` slots from the database. P1, P2 and so on are short ids for that one prompt.
+5. If the model fails, is unsure or is blocked, the buyer gets a fixed sentence saying a person will follow up, and the conversation gets `handoff_at` and `handoff_reason`. It is not paused and the vendor is not alerted yet (A-09).
+6. The reply goes through the A-04 adapter below.
 
 **Sending (A-04, `api/app/channels/send.py`, migration 005)**
 1. `outgoing_target(vendor_id, conversation_id)` gives the channel, our connected account id, the buyer's ids and when the buyer last wrote. No row means the conversation is not this vendor's.

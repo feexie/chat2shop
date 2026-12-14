@@ -48,6 +48,15 @@ class Settings(BaseSettings):
     # token with instagram_business_basic and instagram_business_manage_messages.
     instagram_access_token: SecretStr = SecretStr("")
 
+    # Sales agent (task A-07). No default model: Groq retires models, so the
+    # choice is made in the environment. https://console.groq.com/docs/deprecations
+    groq_api_key: SecretStr = SecretStr("")
+    groq_chat_model: str = ""
+
+    @property
+    def agent_configured(self) -> bool:
+        return bool(self.groq_api_key.get_secret_value() and self.groq_chat_model)
+
     @property
     def supabase_configured(self) -> bool:
         return bool(self.supabase_url and self.supabase_service_role_key.get_secret_value())
