@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat2Shop prototype: Accessible shopping</title>
+<meta name="description" content="Blind and low-vision shoppers can already use chat. Chat2Shop adds voice in, spoken replies and read-back before any payment, so they can search, choose and buy on their own.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FBFAF7;color:#111827;font-family:Inter,system-ui,sans-serif;line-height:1.5}
+a{color:#C2410C}a:hover{color:#9A3412}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header{padding:20px 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#111827;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:21px}
+.logo i{width:34px;height:34px;border-radius:10px;background:#C2410C;display:flex;align-items:center;justify-content:center}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px}
+nav a{color:#374151;text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+nav a:hover{color:#111827}
+nav a[aria-current=page]{color:#111827;font-weight:700;border-bottom-color:#C2410C}
+.chip{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.live{background:#DCFCE7;color:#14532D}.next{background:#DBEAFE;color:#1E3A8A}.later{background:#FEF3C7;color:#78350F}
+.hero{padding:28px 0 8px}
+.hero h1{font-size:44px;line-height:1.08;letter-spacing:-1px;margin:14px 0 12px;max-width:820px}
+.lead{font-size:18px;color:#4B5563;max-width:760px;margin:0}
+.ids{font-size:14px;color:#4B5563;margin-top:10px}
+.cols{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;padding:36px 0 24px}
+.phone{flex:0 1 360px;width:360px;max-width:100%;background:#fff;border:1px solid #E5E7EB;border-radius:28px;box-shadow:0 20px 40px rgba(17,24,39,.09);overflow:hidden}
+.ph{background:#0F766E;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:600;font-size:15px}
+.ph small{font-weight:500;font-size:12px}
+.pb{background:#F3F4F1;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.45}
+.bi{align-self:flex-end;background:#fff;padding:9px 12px;border-radius:14px 14px 4px 14px;max-width:260px}
+.bo{align-self:flex-start;background:#E6F4F1;padding:9px 12px;border-radius:14px 14px 14px 4px;max-width:285px}
+.bv{align-self:flex-start;background:#FFF7ED;border:1px solid #FED7AA;padding:9px 12px;border-radius:14px 14px 14px 4px;max-width:290px}
+.bv b.who{display:block;font-size:12px;color:#7C2D12;margin-bottom:3px}
+.tag{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#134E4A;background:#CCFBF1;border-radius:999px;padding:2px 8px}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:12px}
+.note{align-self:stretch;border:1px dashed #9CA3AF;border-radius:12px;padding:10px 12px;font-size:13px;color:#374151;background:#fff}
+.side{flex:1 1 380px;min-width:0}
+.side h2{font-size:26px;margin-bottom:6px}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.steps .n{flex:none;width:34px;height:34px;border-radius:17px;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Space Grotesk',sans-serif}
+.steps b{display:block;font-size:16px;margin-bottom:2px}
+.steps p{margin:2px 0 0;font-size:15px;color:#4B5563}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;padding:8px 0 40px}
+.box{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:22px}
+.box h3{font-size:19px;margin-bottom:8px}
+.box ul{margin:0;padding-left:20px;font-size:15px;color:#374151}
+.box li{margin:4px 0}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;font:600 15px Inter,sans-serif;cursor:pointer;border:1px solid #9CA3AF;background:#fff;color:#111827}
+.btn.dark{background:#111827;color:#fff;border-color:#111827}
+.btn.teal{background:#F0FDFA;color:#134E4A;border-color:#0F766E;border-radius:999px;font-size:14px}
+footer{border-top:1px solid #E5E7EB;padding:24px 0 40px;font-size:14px;color:#4B5563}
+.sample{font-size:13px;color:#4B5563;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #E5E7EB;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#4B5563}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #E5E7EB;margin-bottom:18px}
+.tabs button{min-height:44px;padding:8px 16px;border:0;border-bottom:3px solid transparent;background:none;font:600 15px Inter,sans-serif;color:#4B5563;cursor:pointer}
+.tabs button[aria-selected=true]{color:#111827;border-bottom-color:#C2410C}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px}
+.ph-img{height:110px;border-radius:10px;background:#E5E7EB;display:flex;align-items:center;justify-content:center;color:#4B5563;font-size:13px;margin-bottom:10px}
+@media(max-width:600px){.hero h1{font-size:32px}.cols{gap:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="logo" href="index.html"><i><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg></i>Chat2Shop</a>
+<nav aria-label="Prototype pages"><a href="tour.html">Product tour</a><a href="find.html">Buyer search</a><a href="chat.html">Assistant</a><a href="dashboard.html">Dashboard</a><a href="vendor.html">Alerts</a><a href="accessibility.html" aria-current="page">Accessible</a><a href="delivery.html">Delivery</a><a href="copilot.html">Co-pilot</a><a href="posts.html">Growth</a></nav>
+</header>
+<main>
+<section class="hero">
+<span class="chip next">Next up</span>
+<h1>Shopping you can do without looking</h1>
+<p class="lead">Blind and low-vision shoppers can already use chat. Chat2Shop adds voice in, spoken replies and read-back before any payment, so they can search, choose and buy on their own.</p>
+<p class="ids">New direction. Planned with the voice work (A-05) and tested with blind users before any claim.</p>
+</section>
+<div class="cols"><section class="phone" aria-label="Spoken shopping demo"><div class="ph"><span>Voice shopping</span><small>Sample</small></div><div class="pb">
+<div class="bi">Voice note: "Abeg, I need black abaya, size fifty four, near Wuse."</div>
+<div class="bo" id="reply"><b>Option one:</b> Hadiza Styles, Wuse 2, 0.8 kilometres. Black abaya, size 54, twenty two thousand five hundred naira, in stock.<br><b>Option two:</b> Amaka Couture, Garki, 4.1 kilometres. Twenty four thousand naira, in stock.<br>Say "one" or "two" to choose.</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn dark" id="hear">Hear this reply</button><button type="button" class="btn" id="stop">Stop</button></div>
+<div class="note" id="status" role="status">Uses your browser's voice. The real Chat2Shop reply will be a WhatsApp voice note.</div>
+<div class="bi">Voice note: "One."</div>
+<div class="bo">You chose Hadiza Styles. Black abaya, size 54, twenty two thousand five hundred naira. Say "order" to continue, or "back".</div>
+</div></section><div class="side"><h2>Shopping you can do without looking</h2><p style="color:#4B5563;margin:0">Chat is a good start for blind and low-vision shoppers, because a chat is text that a screen reader can read. Voice makes it faster. We will design this with blind users, and test it with them before we call it finished.</p><ol class="steps"><li><span class="n">1</span><div><b>Speak your request</b> <span class="chip next">Next up</span><p>Send a voice note: "black abaya, size 54, near Wuse". It is turned into text, then searched. A-05.</p></div></li><li><span class="n">2</span><div><b>Hear the options in a fixed order</b> <span class="chip next">Next up</span><p>Each option is read the same way: vendor, area, distance, item, price, stock. Short, no emoji, no tables. Say "one" or "two" to choose.</p></div></li><li><span class="n">3</span><div><b>Hear it read back before you commit</b> <span class="chip next">Next up</span><p>Before a booking or an order, the assistant reads back the item, the total and the rider fee, and waits for a clear "yes".</p></div></li><li><span class="n">4</span><div><b>Codes you can hear again</b> <span class="chip next">Next up</span><p>Pickup and delivery codes are spoken digit by digit, and can be repeated on request.</p></div></li><li><span class="n">5</span><div><b>A buyer app that works with a screen reader</b> <span class="chip later">Later</span><p>Labelled buttons, large text, high contrast, voice commands. Audited against WCAG 2.2 AA.</p></div></li><li><span class="n">6</span><div><b>Hausa, Yoruba and Igbo voices</b> <span class="chip later">Later</span><p>Only when they pass real tests. Hausa did not pass our first test.</p></div></li></ol></div></div><div class="two"><div class="box"><h3>Working today</h3><ul><li>These prototype pages use real headings, labelled buttons, keyboard navigation and strong contrast. This is built in, but not yet audited.</li><li>Chat on WhatsApp is plain text, which TalkBack and VoiceOver can read.</li><li>The assistant sends short text replies with no tables.</li></ul></div><div class="box"><h3>Rules we hold to</h3><ul><li>No accessibility claim until blind and low-vision users have tested it.</li><li>Every payment, booking and code is read back and confirmed in words before it happens.</li><li>Never rely on colour or pictures alone: everything shown is also written.</li><li>A person can always take over the chat.</li><li>Vendors who are blind or low-vision get the same checks on the dashboard.</li></ul></div><div class="box"><h3>How we will check it</h3><ul><li>Recruit blind and low-vision shoppers in Abuja through organisations that work with them.</li><li>Run the shopping flow with a screen reader on a real phone, and record where they get stuck.</li><li>Fix what they find, then repeat before the pilot.</li><li>Audit the buyer app and dashboard against WCAG 2.2 AA.</li></ul></div></div>
+</main>
+<footer>Chat2Shop prototype. Sample names and numbers, not real customers. Every feature carries a label: <span class="chip live">Working today</span> <span class="chip next">Next up</span> <span class="chip later">Later</span> · <a href="index.html">Home</a> · <a href="privacy.html">Privacy policy</a></footer>
+</div>
+<script>
+(function(){var h=document.getElementById('hear'),s=document.getElementById('stop'),st=document.getElementById('status'),r=document.getElementById('reply');
+if(!('speechSynthesis' in window)){h.disabled=true;st.textContent='Your browser cannot read aloud, so this demo is silent.';return}
+h.addEventListener('click',function(){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(r.innerText);u.rate=0.95;speechSynthesis.speak(u)});
+s.addEventListener('click',function(){speechSynthesis.cancel()})})();
+</script>
+</body>
+</html>
