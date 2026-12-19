@@ -3,115 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chat2Shop demo: posts and insights</title>
-<meta name="description" content="Chat2Shop demo. Learn when your Facebook and Instagram followers are most active, schedule posts and Friday deals for that time, and see which posts bring buyers.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="stylesheet" href="assets/app.css">
+<title>Chat2Shop prototype: Growth</title>
+<meta name="description" content="Chat2Shop posts for you, learns what your audience likes, and tells you which campaign to run next. You approve every post before it goes out.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <style>
-.seg{display:flex;background:#F1EFEA;border-radius:10px;padding:3px;gap:3px}
-.seg span{flex:1;text-align:center;font-size:12.5px;font-weight:600;padding:7px 0;border-radius:8px;color:#6B7280}
-.seg span.on{background:#fff;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.post{display:flex;gap:10px;align-items:center}
-.pimg{width:64px;height:64px;border-radius:12px;flex:none;overflow:hidden;position:relative}
-.met{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;text-align:center}
-.met div{background:#F8F7F3;border-radius:10px;padding:7px 0}
-.met b{display:block;font-size:15px}.met span{font-size:10.5px;color:#6B7280}
+*{box-sizing:border-box}
+body{margin:0;background:#FBFAF7;color:#111827;font-family:Inter,system-ui,sans-serif;line-height:1.5}
+a{color:#C2410C}a:hover{color:#9A3412}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header{padding:20px 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#111827;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:21px}
+.logo i{width:34px;height:34px;border-radius:10px;background:#C2410C;display:flex;align-items:center;justify-content:center}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px}
+nav a{color:#374151;text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+nav a:hover{color:#111827}
+nav a[aria-current=page]{color:#111827;font-weight:700;border-bottom-color:#C2410C}
+.chip{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.live{background:#DCFCE7;color:#14532D}.next{background:#DBEAFE;color:#1E3A8A}.later{background:#FEF3C7;color:#78350F}
+.hero{padding:28px 0 8px}
+.hero h1{font-size:44px;line-height:1.08;letter-spacing:-1px;margin:14px 0 12px;max-width:820px}
+.lead{font-size:18px;color:#4B5563;max-width:760px;margin:0}
+.ids{font-size:14px;color:#4B5563;margin-top:10px}
+.cols{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;padding:36px 0 24px}
+.phone{flex:0 1 360px;width:360px;max-width:100%;background:#fff;border:1px solid #E5E7EB;border-radius:28px;box-shadow:0 20px 40px rgba(17,24,39,.09);overflow:hidden}
+.ph{background:#0F766E;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:600;font-size:15px}
+.ph small{font-weight:500;font-size:12px}
+.pb{background:#F3F4F1;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.45}
+.bi{align-self:flex-end;background:#fff;padding:9px 12px;border-radius:14px 14px 4px 14px;max-width:260px}
+.bo{align-self:flex-start;background:#E6F4F1;padding:9px 12px;border-radius:14px 14px 14px 4px;max-width:285px}
+.bv{align-self:flex-start;background:#FFF7ED;border:1px solid #FED7AA;padding:9px 12px;border-radius:14px 14px 14px 4px;max-width:290px}
+.bv b.who{display:block;font-size:12px;color:#7C2D12;margin-bottom:3px}
+.tag{display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#134E4A;background:#CCFBF1;border-radius:999px;padding:2px 8px}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:12px}
+.note{align-self:stretch;border:1px dashed #9CA3AF;border-radius:12px;padding:10px 12px;font-size:13px;color:#374151;background:#fff}
+.side{flex:1 1 380px;min-width:0}
+.side h2{font-size:26px;margin-bottom:6px}
+.steps{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.steps .n{flex:none;width:34px;height:34px;border-radius:17px;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Space Grotesk',sans-serif}
+.steps b{display:block;font-size:16px;margin-bottom:2px}
+.steps p{margin:2px 0 0;font-size:15px;color:#4B5563}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px;padding:8px 0 40px}
+.box{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:22px}
+.box h3{font-size:19px;margin-bottom:8px}
+.box ul{margin:0;padding-left:20px;font-size:15px;color:#374151}
+.box li{margin:4px 0}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;font:600 15px Inter,sans-serif;cursor:pointer;border:1px solid #9CA3AF;background:#fff;color:#111827}
+.btn.dark{background:#111827;color:#fff;border-color:#111827}
+.btn.teal{background:#F0FDFA;color:#134E4A;border-color:#0F766E;border-radius:999px;font-size:14px}
+footer{border-top:1px solid #E5E7EB;padding:24px 0 40px;font-size:14px;color:#4B5563}
+.sample{font-size:13px;color:#4B5563;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #E5E7EB;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#4B5563}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #E5E7EB;margin-bottom:18px}
+.tabs button{min-height:44px;padding:8px 16px;border:0;border-bottom:3px solid transparent;background:none;font:600 15px Inter,sans-serif;color:#4B5563;cursor:pointer}
+.tabs button[aria-selected=true]{color:#111827;border-bottom-color:#C2410C}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px}
+.ph-img{height:110px;border-radius:10px;background:#E5E7EB;display:flex;align-items:center;justify-content:center;color:#4B5563;font-size:13px;margin-bottom:10px}
+@media(max-width:600px){.hero h1{font-size:32px}.cols{gap:28px}}
 </style>
 </head>
 <body>
-<nav class="demo-nav"><a href="index.html">Home</a><a href="chat.html">Buyer chat</a><a href="copilot.html">Vendor co-pilot</a><a href="dashboard.html">Dashboard</a><a class="on" href="posts.html">Posts &amp; insights</a></nav>
-<div class="stage"><div class="phone">
-  <div class="sb"><span>16:20</span><span class="r">●●●● 4G ▮</span></div>
-  <div class="topbar"><div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div><span class="h" style="font-size:18px">Posts</span></div><span style="display:flex;gap:6px"><span class="chip ch-ig">Instagram</span><span class="chip ch-fb">Facebook</span></span></div>
-  <div class="app">
+<div class="wrap">
+<header>
+<a class="logo" href="index.html"><i><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg></i>Chat2Shop</a>
+<nav aria-label="Prototype pages"><a href="tour.html">Product tour</a><a href="find.html">Buyer search</a><a href="chat.html">Assistant</a><a href="dashboard.html">Dashboard</a><a href="vendor.html">Alerts</a><a href="delivery.html">Delivery</a><a href="copilot.html">Co-pilot</a><a href="posts.html" aria-current="page">Growth</a></nav>
+</header>
+<main>
+<section class="hero">
+<span class="chip later">Later</span>
+<h1>Posts, insights and campaigns</h1>
+<p class="lead">Chat2Shop posts for you, learns what your audience likes, and tells you which campaign to run next. You approve every post before it goes out.</p>
+<p class="ids">Roadmap: G-01 to G-04 later. Promos by category already work in the dashboard (D-08).</p>
+</section>
+<div class="two" style="padding-top:28px"><div class="box"><h3>Best time to post <span class="chip later">Later</span></h3><div style="display:grid;grid-template-columns:48px repeat(4,1fr);gap:4px;font-size:13px"><span></span><b style="text-align:center">Morning</b><b style="text-align:center">Afternoon</b><b style="text-align:center">Evening</b><b style="text-align:center">Night</b><b style="align-self:center">Mon</b><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Mon level 1 of 4">1</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Mon level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Mon level 3 of 4">3</span><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Mon level 1 of 4">1</span><b style="align-self:center">Tue</b><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Tue level 1 of 4">1</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Tue level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Tue level 3 of 4">3</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Tue level 2 of 4">2</span><b style="align-self:center">Wed</b><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Wed level 1 of 4">1</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Wed level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Wed level 3 of 4">3</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Wed level 2 of 4">2</span><b style="align-self:center">Thu</b><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Thu level 1 of 4">1</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Thu level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Thu level 3 of 4">3</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Thu level 2 of 4">2</span><b style="align-self:center">Fri</b><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Fri level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Fri level 3 of 4">3</span><span style="background:#9A3412;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Fri level 4 of 4">4</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Fri level 3 of 4">3</span><b style="align-self:center">Sat</b><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sat level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sat level 3 of 4">3</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sat level 3 of 4">3</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sat level 2 of 4">2</span><b style="align-self:center">Sun</b><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sun level 1 of 4">1</span><span style="background:#FDBA74;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sun level 2 of 4">2</span><span style="background:#EA580C;color:#fff;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sun level 3 of 4">3</span><span style="background:#E5E7EB;color:#111827;border-radius:6px;padding:8px 0;text-align:center" aria-label="Sun level 1 of 4">1</span></div><p class="sample">Sample data. Higher number means more of your followers are online. Best slot here: Friday evening.</p></div><div class="box"><h3>Schedule a post <span class="chip later">Later</span></h3><div class="card" style="background:#FBFAF7"><div style="font-size:13px;color:#4B5563">Draft caption, written by the assistant, edited by you</div><p style="margin:6px 0">Friday special: Pounded Yam, ₦24,000. Order on WhatsApp before 4pm and we deliver hot.</p><div style="font-size:13px;color:#4B5563">Instagram and Facebook · Friday 6:00 pm</div><div style="display:flex;gap:8px;margin-top:10px"><span class="btn dark" style="min-height:40px">Schedule</span><span class="btn" style="min-height:40px">Edit</span></div></div><p class="sample">Sample draft. The price is inserted from your catalogue.</p></div><div class="box"><h3>What your audience likes <span class="chip later">Later</span></h3><div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Pounded Yam</span><b>412</b></div><div style="background:#E5E7EB;border-radius:6px;height:10px"><div style="background:#C2410C;width:100%;height:10px;border-radius:6px"></div></div></div><div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Jollof Rice</span><b>268</b></div><div style="background:#E5E7EB;border-radius:6px;height:10px"><div style="background:#C2410C;width:65%;height:10px;border-radius:6px"></div></div></div><div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Eba</span><b>190</b></div><div style="background:#E5E7EB;border-radius:6px;height:10px"><div style="background:#C2410C;width:46%;height:10px;border-radius:6px"></div></div></div><div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>Samosa</span><b>96</b></div><div style="background:#E5E7EB;border-radius:6px;height:10px"><div style="background:#C2410C;width:23%;height:10px;border-radius:6px"></div></div></div><p class="sample">Sample numbers: engagement per product over 30 days.</p></div><div class="box"><h3>Advice and campaigns <span class="chip later">Later</span></h3><p style="margin:0 0 8px">Pounded Yam gets the most engagement. Suggested campaign: <b>10% off Pounded Yam</b> this Friday at 6 pm, posted to Instagram and Facebook.</p><p style="margin:0;font-size:14px;color:#4B5563">Why: it leads engagement, and Friday evening is when your followers are most online.</p><div style="display:flex;gap:8px;margin-top:10px"><span class="btn dark" style="min-height:40px">Approve</span><span class="btn" style="min-height:40px">Change</span></div></div></div>
+</main>
+<footer>Chat2Shop prototype. Sample names and numbers, not real customers. Every feature carries a label: <span class="chip live">Working today</span> <span class="chip next">Next up</span> <span class="chip later">Later</span> · <a href="index.html">Home</a> · <a href="privacy.html">Privacy policy</a></footer>
+</div>
 
-  <!-- BEST TIME -->
-  <div class="scroll" data-step="0" data-until="0">
-    <div class="h" style="font-size:20px;margin:2px 0 4px">When your followers are online</div>
-    <div style="font-size:12.5px;color:#6B7280">Learned from 30 days of Instagram and Facebook activity on your pages.</div>
-    <div class="seg" style="margin:12px 0"><span class="on">Both</span><span>Instagram</span><span>Facebook</span></div>
-    <div class="panel" style="padding:12px">
-      <div class="heat" id="heat"></div>
-      <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:10.5px;color:#6B7280;margin-top:8px">Less<span style="width:12px;height:12px;border-radius:3px;background:#FFF1E6"></span><span style="width:12px;height:12px;border-radius:3px;background:#FDBA8C"></span><span style="width:12px;height:12px;border-radius:3px;background:#EA580C"></span><span style="width:12px;height:12px;border-radius:3px;background:#9A3412"></span>More</div>
-    </div>
-    <div class="sec">Best times this week</div>
-    <div class="panel list" style="padding:2px 14px">
-      <div class="it"><div class="grow"><div class="a">Friday · 8pm to 10pm</div><div class="b2">Peak for Instagram and Facebook</div></div><span class="badge ok">Best</span></div>
-      <div class="it"><div class="grow"><div class="a">Sunday · 6pm to 9pm</div><div class="b2">Strong on Facebook</div></div><span class="badge gray">Good</span></div>
-      <div class="it"><div class="grow"><div class="a">Weekdays · 12pm to 1pm</div><div class="b2">Lunch break scroll</div></div><span class="badge gray">Good</span></div>
-    </div>
-  </div>
-
-  <!-- SCHEDULE -->
-  <div class="scroll" data-step="1" data-until="1">
-    <div class="h" style="font-size:20px;margin:2px 0 10px">Schedule a post</div>
-    <div class="panel" style="padding:0;overflow:hidden">
-      <div style="height:180px;background:linear-gradient(135deg,#FDF2E9,#F3E3D3);position:relative" data-shoe="#92400E|flat"></div>
-      <div style="padding:12px 14px">
-        <div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#0F766E">CAPTION DRAFTED BY AI · EDIT ANYTIME</div>
-        <div style="font-size:13.5px;margin-top:5px;line-height:1.45">Friday don land! 🔥 Women's leather flats, sizes 37 to 41. <b>15% off today only.</b> Send "FLAT" for DM and my assistant go sort you sharp sharp, any language.</div>
-        <div style="font-size:12px;color:#6B7280;margin-top:6px">Price shown from catalogue: <s>₦12,500</s> <span class="price">₦10,650</span></div>
-      </div>
-    </div>
-    <div class="panel" style="margin-top:10px;display:flex;align-items:center;gap:10px;padding:12px">
-      <div style="width:40px;height:40px;border-radius:10px;background:#FFEDD5;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-      <div class="grow"><div style="font-weight:600">Friday · 8:15pm</div><div style="font-size:12px;color:#15803D;font-weight:600">★ Your followers' peak time</div></div>
-      <span style="display:flex;gap:4px"><span class="chip ch-ig">IG</span><span class="chip ch-fb">FB</span></span>
-    </div>
-    <button class="btn pri" style="width:100%;margin-top:12px">Schedule for Friday 8:15pm</button>
-    <div class="sec">Coming up</div>
-    <div class="panel list" style="padding:2px 14px">
-      <div class="it"><div class="grow"><div class="a">Sunday · 6:30pm</div><div class="b2">New sandals in stock · Facebook</div></div><span class="badge gray">Scheduled</span></div>
-    </div>
-  </div>
-
-  <!-- INSIGHTS -->
-  <div class="scroll" data-step="2">
-    <div class="h" style="font-size:20px;margin:2px 0 10px">What your posts did</div>
-    <div class="panel">
-      <div class="post"><div class="pimg" style="background:#FDF2E9" data-shoe="#92400E|flat"></div><div class="grow"><div style="font-weight:600;font-size:13.5px">Friday flats deal</div><div style="font-size:12px;color:#6B7280">Fri 8:15pm · Instagram + Facebook</div></div><span class="badge ok">Top post</span></div>
-      <div class="met"><div><b>4.8k</b><span>Reach</span></div><div><b>212</b><span>DMs</span></div><div><b>31</b><span>Orders</span></div><div><b style="color:#C2410C">₦330k</b><span>Verified</span></div></div>
-    </div>
-    <div class="panel" style="margin-top:10px">
-      <div class="post"><div class="pimg" style="background:#E0E7FF" data-shoe="#92400E|sneaker"></div><div class="grow"><div style="font-weight:600;font-size:13.5px">Sneakers restock</div><div style="font-size:12px;color:#6B7280">Tue 11:02am · Facebook</div></div><span class="badge gray">Low</span></div>
-      <div class="met"><div><b>1.1k</b><span>Reach</span></div><div><b>19</b><span>DMs</span></div><div><b>2</b><span>Orders</span></div><div><b>₦42k</b><span>Verified</span></div></div>
-    </div>
-    <div class="sec">Business insight</div>
-    <div class="panel" style="background:#111827;color:#fff;border:0">
-      <div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#FDBA74">WHAT SELLS</div>
-      <div style="font-size:14px;margin-top:6px;line-height:1.5">Posts at your peak time with a clear price bring <b>10× more DMs</b>. Flats are trending with buyers in Kano and Kaduna.</div>
-      <div style="margin-top:10px;font-size:12px;color:#D1D5DB">Buyers by language this month</div>
-      <div style="display:grid;grid-template-columns:62px 1fr 34px;gap:6px 8px;align-items:center;font-size:12px;margin-top:6px">
-        <span>Pidgin</span><div class="bar" style="background:#374151"><i style="width:38%;background:#FDBA74"></i></div><span>38%</span>
-        <span>Hausa</span><div class="bar" style="background:#374151"><i style="width:27%;background:#FDBA74"></i></div><span>27%</span>
-        <span>English</span><div class="bar" style="background:#374151"><i style="width:18%;background:#FDBA74"></i></div><span>18%</span>
-        <span>Yoruba</span><div class="bar" style="background:#374151"><i style="width:10%;background:#FDBA74"></i></div><span>10%</span>
-        <span>Igbo</span><div class="bar" style="background:#374151"><i style="width:7%;background:#FDBA74"></i></div><span>7%</span>
-      </div>
-    </div>
-    <div style="font-size:11px;color:#9CA3AF;margin-top:8px">Demo figures for illustration.</div>
-  </div>
-  </div>
-  <div class="tabs">
-    <a href="dashboard.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Home</a>
-    <a href="dashboard.html?step=2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Catalogue</a>
-    <a href="dashboard.html?step=3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2l1 4h10l1-4M4 6h16l-2 14H6z"/></svg>Orders</a>
-    <a class="on" href="posts.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Posts</a>
-    <a href="copilot.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Inbox</a>
-  </div>
-</div></div>
-<script>
-window.CAPS=["AI learns when your Facebook and Instagram followers are online","Schedule posts and Friday deals for the peak time","See which posts bring buyers: business insight"];
-(function(){
-  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], hrs=['6a','9a','12p','3p','6p','8p','10p','12a'];
-  const base=[[1,1,3,1,2,3,2,1],[1,1,3,1,2,3,2,1],[1,1,3,1,2,3,3,1],[1,1,3,1,2,3,3,1],[1,1,3,2,3,5,5,2],[1,2,2,2,3,4,3,2],[1,2,2,2,4,4,3,1]];
-  const col=['#FFF7F0','#FFE4CF','#FDBA8C','#F97316','#C2410C','#9A3412'];
-  let h='<span></span>'+hrs.map(x=>'<span style="text-align:center">'+x+'</span>').join('');
-  days.forEach((d,i)=>{h+='<span style="display:flex;align-items:center">'+d+'</span>'+base[i].map(v=>'<span class="c" style="background:'+col[v]+'"></span>').join('');});
-  document.getElementById('heat').innerHTML=h;
-})();
-</script>
-<script src="assets/step.js"></script>
-<script src="assets/shoe.js"></script>
 </body>
 </html>
