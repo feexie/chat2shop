@@ -9,10 +9,13 @@ supabase/
   migrations/003_product_photos.sql   # Storage bucket product-photos and its upload policies
   migrations/004_ingest_messages.sql  # message media columns, kind 'other', buyers.phone, ingest_incoming_message()
   migrations/005_send_messages.sql    # messages.send_error, outgoing_target(), record_outgoing_message() (counts usage)
+  migrations/006_auto_reply.sql       # vendors.auto_reply, reply claims, hand-off mark
+  migrations/007_industry_photos_details.sql  # vendors.industry, price modes, product_photos, product_details
   seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products, 5 buyers, 8 orders
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
   tests/ingest_check.sql    # proves incoming messages are stored once, for the right vendor (after 004)
   tests/send_check.sql      # proves sends are recorded for the right vendor and only sent ones are counted (after 005)
+  tests/industry_photos_details_check.sql  # proves price modes, photo and detail limits, and vendor separation (after 007)
   tests/catalogue_load_add.sql / catalogue_load_remove.sql  # 50 test products in your shop, and removing them
   tests/demo_orders_add.sql / demo_orders_remove.sql        # 8 demo orders in your shop, and removing them
 ```
@@ -53,6 +56,11 @@ Then run each later migration (`002_…`, `003_…`) the same way, in number ord
 - Check: paste all of `supabase/tests/auto_reply_check.sql`, click **Run** (confirm the destructive-operation warning). The result is one row: `All auto-reply checks passed`.
 - Auto-reply is off for every vendor. For the demo, run `supabase/demo_auto_reply_on.sql`: the result lists the vendors, with `true` only for Calabar Kitchen.
 
+**1f. Migration 007 (industry, price modes, photos, details).** Paste all of `supabase/migrations/007_industry_photos_details.sql`, click **Run** (confirm the destructive-operation warning if shown).
+- Expected: "Success. No rows returned".
+- Check: paste all of `supabase/tests/industry_photos_details_check.sql`, click **Run** (confirm the warning). The result is one row: `All industry, photo and detail checks passed`. Then re-run `tests/rls_check.sql`.
+- A second run fails with `column "industry" of relation "vendors" already exists`, which is harmless; the file runs in one transaction, so nothing changes.
+
 **2. Load the demo data (optional, safe to repeat).**
 1. **+ New query**, paste all of `supabase/seed.sql`, click **Run**.
 2. Expected: "Success. No rows returned".
@@ -81,11 +89,13 @@ It also checks that B still sees its own data (14) and that someone not signed i
 - Row-level security on every table. Vendors can read and write their own categories, products and promos. They can read their own channel connections, buyers, conversations, messages, orders, alerts and usage. Only `api/` (service role) writes those. `payment_events` is visible to `api/` only.
 - Only `api/` can change an order, so only the payment webhook can set `paid`. A paid order must have `paid_at` and `gateway_reference`.
 - Composite foreign keys stop one vendor's row from pointing at another vendor's category, product, buyer or conversation.
+- A product has at most 10 photos and 20 details. Vendors can read and write only their own.
+- A product has no price only when its price mode is `on_request`, and a period only when it is `per_period`.
 - A category with products cannot be deleted.
 - Promos for one category cannot overlap in time, and the discount is 1 to 90%.
 - WhatsApp numbers are stored as `234` followed by 10 digits, e.g. `2348012345678`.
 - A vendor row cannot exist without `consent_at` and `consent_version` (NDPA consent: when, and to which notice).
-- `products.search` is a full-text vector over name, category, colours and description. It is kept current by triggers, including when a category is renamed. `pg_trgm` indexes the product name for fuzzy matches.
+- `products.search` is a full-text vector over name, category, colours, detail values and description. It is kept current by triggers, including when a category is renamed or a detail changes. `pg_trgm` indexes the product name for fuzzy matches.
 - Deleting a user in Supabase Auth deletes their vendor row and all their data.
 
 **1c. Migration 003 (product photos).** Paste all of `supabase/migrations/003_product_photos.sql`, click **Run**.

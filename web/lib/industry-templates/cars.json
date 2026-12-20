@@ -1,0 +1,32 @@
+{
+  "id": "cars",
+  "label": "Cars",
+  "default_price_mode": "asking",
+  "default_price_period": null,
+  "suggested_detail_labels": [
+    "Year", "Make", "Model", "Mileage", "Transmission", "Fuel", "Condition", "Colour"
+  ],
+  "photo_guidance": {
+    "recommended_count": 6,
+    "shots": [
+      "Front, from a corner",
+      "Back, from a corner",
+      "One full side",
+      "Dashboard with the mileage showing",
+      "Seats and interior",
+      "Engine, or any damage the buyer should know about"
+    ]
+  },
+  "ai_rules": [
+    "Answer only from the car's description and details.",
+    "Never state ownership, title status or accident history unless the vendor entered it as a detail. Say the vendor will confirm.",
+    "Viewing, inspection and test drive requests go to the vendor.",
+    "Never negotiate or suggest a lower price. Negotiation goes to the vendor."
+  ],
+  "excel_columns": [
+    "name", "category", "price", "price_mode", "stock", "description",
+    "Year", "Make", "Model", "Mileage", "Transmission", "Fuel", "Condition", "Colour",
+    "photo_1", "photo_2", "photo_3", "photo_4", "photo_5",
+    "photo_6", "photo_7", "photo_8", "photo_9", "photo_10"
+  ]
+}

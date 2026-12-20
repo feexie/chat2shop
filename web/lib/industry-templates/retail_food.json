@@ -1,0 +1,20 @@
+{
+  "id": "retail_food",
+  "label": "Retail and food",
+  "default_price_mode": "fixed",
+  "default_price_period": null,
+  "suggested_detail_labels": ["Sizes", "Colours"],
+  "photo_guidance": {
+    "recommended_count": 1,
+    "shots": ["The product on a plain background, in good light"]
+  },
+  "ai_rules": [
+    "Answer only from the product's description, sizes, colours and details.",
+    "If the buyer asks about ingredients, allergies or anything else the vendor has not entered, say the vendor will confirm."
+  ],
+  "excel_columns": [
+    "name", "category", "price", "price_mode", "stock", "description", "sizes", "colours",
+    "photo_1", "photo_2", "photo_3", "photo_4", "photo_5",
+    "photo_6", "photo_7", "photo_8", "photo_9", "photo_10"
+  ]
+}

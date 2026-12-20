@@ -1,0 +1,52 @@
+{
+  "id": "property",
+  "label": "Property",
+  "default_price_mode": "asking",
+  "default_price_period": null,
+  "listing_types": [
+    {
+      "id": "sale",
+      "label": "For sale",
+      "default_price_mode": "asking",
+      "default_price_period": null,
+      "other_price_modes": []
+    },
+    {
+      "id": "rent",
+      "label": "For rent",
+      "default_price_mode": "per_period",
+      "default_price_period": "year",
+      "other_price_modes": ["asking"]
+    }
+  ],
+  "suggested_detail_labels": [
+    "Listing type", "Bedrooms", "Bathrooms", "Toilets", "Gate", "Title document", "Location", "Extra charges"
+  ],
+  "photo_guidance": {
+    "recommended_count": 8,
+    "shots": [
+      "Front of the building",
+      "Gate and compound",
+      "Living room",
+      "Kitchen",
+      "Main bedroom",
+      "Another bedroom",
+      "Bathroom and toilet",
+      "Street or access road"
+    ]
+  },
+  "ai_rules": [
+    "Answer only from the property's description and details.",
+    "Never state ownership, title status or accident history (such as fire, flood or collapse) unless the vendor entered it as a detail. Say the vendor will confirm.",
+    "Viewing and inspection requests go to the vendor.",
+    "Never negotiate or suggest a lower price or rent. Negotiation goes to the vendor.",
+    "For rent, always say the period with the price.",
+    "Mention extra charges only if the vendor entered them."
+  ],
+  "excel_columns": [
+    "name", "category", "price", "price_mode", "price_period", "stock", "description",
+    "Listing type", "Bedrooms", "Bathrooms", "Toilets", "Gate", "Title document", "Location", "Extra charges",
+    "photo_1", "photo_2", "photo_3", "photo_4", "photo_5",
+    "photo_6", "photo_7", "photo_8", "photo_9", "photo_10"
+  ]
+}
