@@ -1,66 +1,63 @@
 ## Date and task
-2026-12-20: X-01b: dashboard for industries, price modes, photos and details (the rest of X-01)
+2026-12-20: X-02a: Excel/CSV import, part 1 (template, reading, checks and preview)
 
 ## Done
-- **Industry:** onboarding asks "What do you sell?", and Settings lets existing vendors change it. A change never touches existing products.
-- **Product form (new and edit):** follows the vendor's industry. It has one price, price per night, month or year, or price on request; the negotiable mark; suggested details plus your own (20 at most); and up to 10 photos that can be reordered, deleted and made the main one. For property, choosing "For rent" sets a price per year.
-- **Product page (new):** tap a product's name to see every photo, the price and the details. "Edit everything" opens the full form. Until now products could not be edited beyond price and stock.
-- **Catalogue:** main photo from `product_photos`, with `photo_path` as fallback, and a "+5 photos" mark.
-- **Promos:** lower fixed prices only. The promo form says so, and the product count shows only fixed-price products.
-- **One save:** new migration 008 adds a database function, `save_product`, that saves a product, its photos and its details together or not at all. Separate requests could not promise that the main photo and `photo_path` always match.
-- Products that have only `photo_path` get their photo row from 008, or when they are next saved.
+- **Import page:** Products → **Import from Excel**.
+- **Template:** downloads an `.xlsx` for the vendor's industry, with a Products sheet (two example rows) and an Instructions sheet. Example rows are never imported.
+- **Reading:** `.xlsx` or `.csv`, up to 5 MB and 200 products. The file is read in the browser and never sent anywhere.
+- **Preview:** one card per row, marked OK, Warning, Error or Skipped, with the reason and the cell, such as "C7 (price)". Counts at the top, new categories listed, first 50 rows with "Show all".
+- **Prices:** read through `lib/money.ts` and always shown. `15k` shows as "₦15,000 · you wrote 15k". A price that cannot be read is an error.
+- **Same rules as the product form:** each row goes through the form's own checks.
+- **Nothing is saved.** Continue is disabled and says why. Reloading clears the preview.
 
-Tested:
-- `npm test` (461) and `npm run build` pass in `web/`; `pytest` (215) and `ruff` pass in `api/`. No `api/` file changed.
-- Migration 008 and all six check scripts pass on a local throwaway Postgres (PGlite), both fresh and at 007 with products. The new script also proves vendor A cannot save over vendor B's product or use B's photos.
-- The four acceptance products, reordering, deleting, the limits and the promo rule were run in real Chrome at phone width, against a local stand-in for Supabase. Nothing was run against live Supabase.
+**Library:** `read-excel-file` 9.3.30 and `write-excel-file` 4.1.21.
+- Free (MIT), released this week, and `npm audit` finds 0 problems.
+- About 21 KB each (compressed), loaded only when a file is read or made.
+- Not chosen: `xlsx` (SheetJS), because the fixed versions are not published on npm; and `exceljs`, with no release since 2024 and about four times the install size of these two together.
+- CSV is read by a small file of ours, so there is no third library.
+
+**Tested:**
+- `npm test` (529) and `npm run build` pass in `web/`; `pytest` (215) and `ruff` pass in `api/`. No `api/` change.
+- The templates open in real Microsoft Excel. I filled them in there, saved them, and they preview with no errors.
+- All four industries ran in Chrome at phone width (360 px) with a local stand-in for Supabase: download, valid file, messy file, Tab key. No writes were sent.
+- **Speed:** a 200-row, 30-column file in Chrome with the processor slowed 6 times (roughly a mid-range phone): preview in 0.7 s, longest freeze 0.1 s, and 0.2 s for "Show all". Slowed 10 times: 1.4 s, longest freeze 0.4 s. My first version froze for 1.4 s, so reading now runs in the background. Chrome slows the page more than the background work, so a real phone may take longer to show the preview.
+- **Not tested on a real phone.**
 
 ## Files changed
-- `supabase/migrations/008_save_product.sql`, `supabase/tests/save_product_check.sql`: new
-- `web/app/dashboard/products/`: `product-form.tsx`, `save-product.ts` (both moved out of `new/` and rewritten), `photo-picker.tsx`, `detail-fields.tsx`, `product-view.tsx`, `product-gone.tsx`, `[id]/page.tsx`, `[id]/edit/page.tsx` (new), `product-card.tsx`, `actions.ts`, `new/page.tsx`
-- `web/components/industry-picker.tsx`: new, used by `web/app/onboarding/` and `web/app/dashboard/settings/`
-- `web/app/dashboard/promos/`: the one-line rule and the fixed-price count
-- `web/app/dashboard/nav-link.tsx`: the menu highlight loads separately, which the new product pages need to build
-- `web/lib/`: `products.ts`, `catalogue.ts`, `photos.ts`, `price.ts`, `auth.ts`, `settings.ts`, `settings-data.ts`, `validation/product.ts`, `validation/onboarding.ts`, and a one-line `description` in each `industry-templates/` file
-- `web/tests/`: new `save-product.test.ts` and `product-view.test.tsx`; others updated
-- `docs/ROADMAP.md` (X-01 status, P-02 acceptance), `docs/ARCHITECTURE.md`, `docs/PRD.md`, `supabase/README.md`, `web/README.md`
+- `web/app/dashboard/products/import/`: `page.tsx`, `import-file.tsx`, `import-preview.tsx` (new)
+- `web/lib/import/`: `columns.ts`, `csv.ts`, `read-file.ts`, `preview.ts`, `template-file.ts`, `read-and-check.ts`, `preview-file.ts`, `import.worker.ts` (new)
+- `web/lib/money.ts`: `parseShorthandNairaToKobo` for `15k` and `1.5m`
+- `web/lib/products.ts`: `listProductKeys` reads the vendor's product names (signed-in client, RLS)
+- `web/lib/industry-templates/index.ts`: `status` is a reserved heading
+- `web/app/dashboard/products/page.tsx`: the Import link
+- `web/package.json`, `web/package-lock.json`: the two libraries
+- `web/tests/import-preview.test.ts`, `web/tests/import-page.test.tsx`, `web/tests/fixtures/import/` (new)
+- `docs/ROADMAP.md`, `web/README.md`
 
 ## How to test
-**Run 008 before you push.** If the code goes live first, "Save product" fails until 008 is run. The code that is live now keeps working after 008.
+There is nothing to run on Supabase. Run `git push` and wait until the Vercel project `chat2shop` is Ready. Then, on your phone:
 
-1. Open https://supabase.com/dashboard, choose **chat2shop**, then **SQL Editor** and **+ New query**.
-2. Paste all of `supabase/migrations/008_save_product.sql` and click **Run**. If Supabase warns about destructive operations, click **Run this query**. Expect "Success. No rows returned".
-3. New query: paste all of `supabase/tests/save_product_check.sql` and click **Run**. Expect `All save product checks passed`.
-4. Push: `git push`. Wait until the Vercel project `chat2shop` is Ready.
-
-If step 2 shows an error, nothing was changed; do not push, and send me the message.
-
-On your phone:
-1. Settings: choose **Cars**, save.
-2. Add a car: **Choose photos** and pick 6 at once, then fill in 5 details and save.
-3. Add another with **Take a photo**: the camera should open, and the photo should be the right way up.
-4. Open the car, **Edit product**, make photo 3 the main photo, remove one, save. The catalogue shows the new main photo.
-5. Settings: choose **Property**. Add a flat, Listing type **For rent**. It should show "a year" and "Negotiable".
-6. Add an item with **Price on request**.
-7. Settings: choose **Retail and food**. Add an item with one photo and no details.
-8. Put a promo on the categories you used: only the fixed prices go down. Then end the promo.
-9. Edit one of your older products and save: its photo and price stay.
-
-Set your industry back afterwards. Buyers can be offered your test products while auto-reply is on, so set them to Hidden.
+1. Products → **Import from Excel** → **Download the Excel file**. Open it in Excel or Google Sheets.
+2. Add four rows under the examples:
+   - a normal product, with price `15k`
+   - one with price `call me`
+   - one with the name and category of a product you already have
+   - one with a Google Drive link in `photo_1`
+3. Save as `.xlsx`, go back to the page, tap **Choose a file** and pick it.
+4. Expect 1 ready, 2 errors and 3 skipped (your existing product and the two examples). The first shows ₦15,000.
+5. Reload the page: the preview is gone. Products: nothing was added.
 
 ## Not done or broken
-- 008 is not run on live Supabase, and nothing is pushed.
-- The form was not tested on a real phone, or with real Supabase queries and uploads. The stand-in copies their answers.
-- iPhones normally turn HEIC photos into JPG when you choose them. An Android phone set to save HEIC gets a "not a JPG, PNG or WebP photo" message.
-- If a vendor sends photos, the save fails, and they leave the page, those photo files stay unused in Storage.
-- No delete button for products; use Hidden.
-- The agent does not use details, extra photos or the negotiable mark yet (X-03).
-- On very narrow phones (360 px) the business hours box in Settings is slightly too wide. It was like that before.
+- Saving, the ZIP of photos and updating existing products are X-02b. A product you already have is always skipped for now.
+- A broken Excel formula (such as `#DIV/0!`) is read as an empty cell; the library gives no way to tell. In a needed column that is still an error. In an optional column it passes without a note.
+- Excel's plain "CSV" format turns ₦ into "?", so that price is an error. `.xlsx` and "CSV UTF-8" are fine.
+- X-01 is still waiting for your phone test and is not ticked.
 
 ## Decisions needed
-- **Price limit:** the form refused anything above ₦50 million as a likely typo, which blocks most houses for sale. I raised it to ₦10 billion for cars and property only. Is that right?
-- **Photo size:** phone photos are often over 5 MB, so the 5 MB cap applies after shrinking, as in D-06. The original can be up to 25 MB. Is that fine?
-- **Still open from earlier:** the "other" template (1 photo, labels Brand and Condition).
+1. **Photos:** the product form needs a photo for a new product. Should import allow products without one? The preview allows it and shows "No photos".
+2. **Sizes and colours for cars and property:** your column list puts them in every template, so the cars file has both `colours` and the detail `Colour`. Remove `sizes` and `colours` from those two?
+3. **Empty cells:** I chose empty `stock` = error, `status` = active, `negotiable` = no, and `price_mode` = the industry's usual one (with a warning if that could be wrong). Is that right?
+4. **From X-01:** is the ₦10 billion price limit for cars and property right, and is it fine that the 5 MB photo cap applies after shrinking?
 
 ## Suggested next task
-Confirm X-01 on the live dashboard. Then the live test of A-07 and A-09 Hand-off, or X-02 Excel import.
+X-02b: confirm and save, ZIP photos, updating existing products and safe re-upload.

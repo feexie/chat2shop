@@ -40,7 +40,7 @@ export const LABELS_WITH_PRODUCT_COLUMN: Readonly<Partial<Record<string, "sizes"
 
 /** Excel headings with a fixed meaning. Any other heading is a detail label. */
 export const RESERVED_EXCEL_COLUMNS: readonly string[] = [
-  "name", "category", "price", "price_mode", "price_period", "negotiable", "stock",
+  "name", "category", "price", "price_mode", "price_period", "negotiable", "stock", "status",
   "description", "sizes", "colours",
   ...Array.from({ length: MAX_PRODUCT_PHOTOS }, (_, i) => `photo_${i + 1}`),
 ];

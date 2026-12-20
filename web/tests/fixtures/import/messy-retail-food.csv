@@ -1,0 +1,15 @@
+
+stock,name,category,price,price_mode,negotiable,status,sizes,Fabric,description,photo_1,photo_2
+5,Ankara gown,Gowns,"₦15,000",fixed,no,active,"10, 12",Cotton,"Soft, with ""party"" sleeves",gown.jpg,
+3,Palazzo trousers,Gowns,15k,,,,,,,,
+3,Negative top,Gowns,-500,,,,,,,,
+3,Decimal top,Gowns,1500.125,,,,,,,,
+3,Word price top,Gowns,call me,,,,,,,,
+
+3,ankara  GOWN,gowns,20000,,,,,,,,
+3,No price top,Gowns,,,,,,,,,
+3,Link top,New arrivals,4000,,,,,,,https://drive.google.com/file/d/abc/view,
+3,On sale top,new Arrivals,1.5m,,,,,,,top.JPG,top.jpg
+3,Split top,Gowns,15,000,fixed,no,active,,,,,
+lots,Stock top,Gowns,4000,,maybe,sold_out,,,,,
+2,Old favourite,Gowns,9000,,,,,,,,

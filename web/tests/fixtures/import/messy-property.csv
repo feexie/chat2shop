@@ -1,0 +1,7 @@
+name;category;price;price_mode;price_period;stock;Listing type;Bedrooms
+Rent, mode empty;Flats;3500000;;;1;for rent;2
+Rent saved as one price;Flats;3500000;fixed;;1;For rent;2
+Mode empty, no type;Flats;3500000;;;1;;2
+Period only;Flats;50000;;Night;1;;1
+Good sale;Houses;95,000,000;fixed;;1;For sale;4
+Wrong mode;Houses;95000000;negotiable;;1;For sale;4

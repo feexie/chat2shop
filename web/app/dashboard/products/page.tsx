@@ -23,6 +23,12 @@ export default function ProductsPage({ searchParams }: PageProps<"/dashboard/pro
           Add product
         </Link>
       </div>
+      <Link
+        href="/dashboard/products/import"
+        className="inline-flex min-h-11 items-center self-start font-semibold text-brand hover:text-brand-dark"
+      >
+        Import from Excel
+      </Link>
       <Suspense fallback={<p className="text-gray-500">Loading products…</p>}>
         <Catalogue searchParams={searchParams} />
       </Suspense>
@@ -59,7 +65,7 @@ async function Catalogue({ searchParams }: { searchParams: PageProps<"/dashboard
           ) : (
             <>
               <p className="font-semibold">No products yet</p>
-              <p className="mt-1 text-sm text-gray-600">Add your first product with a photo.</p>
+              <p className="mt-1 text-sm text-gray-600">Add your first product with a photo, or import many from Excel.</p>
             </>
           )}
         </div>

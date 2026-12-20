@@ -147,6 +147,28 @@ export async function loadProduct(id: string): Promise<ProductDetails | null> {
 }
 
 /**
+ * The name and category name of every product of the signed-in vendor, hidden
+ * ones too, so an import can tell what is already there. Read in pages,
+ * because Supabase returns at most 1,000 rows at a time.
+ */
+export async function listProductKeys(): Promise<{ name: string; category: string }[]> {
+  const supabase = await createClient();
+  const page = 1000;
+  const keys: { name: string; category: string }[] = [];
+  for (let from = 0; ; from += page) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("name, categories(name)")
+      .order("id")
+      .range(from, from + page - 1);
+    if (error) throw new Error(`Could not load products: ${error.message}`);
+    const rows = (data ?? []) as unknown as { name: string; categories: { name: string } | null }[];
+    keys.push(...rows.map((row) => ({ name: row.name, category: row.categories?.name ?? "" })));
+    if (rows.length < page) return keys;
+  }
+}
+
+/**
  * Fixed-price products per category: the ones a promo lowers. Same rule as
  * withDeal in lib/catalogue.ts.
  */

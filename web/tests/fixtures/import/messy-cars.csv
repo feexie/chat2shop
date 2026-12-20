@@ -1,0 +1,10 @@
+name,category,price,price_mode,price_period,negotiable,stock,Year,Mileage,Accident history,photo_1,photo_11
+Corolla with price,Cars,8500000,on_request,,,1,2015,"82,000 km",None,,
+Camry on request,Cars,,on_request,,yes,1,2018,,,camry.jpg,
+Hire car,Cars,60000,per_period,,,1,,,,,
+Hire bus,Cars,60000,per_period,week,,1,,,,,
+Sienna,Cars,7.2m,fixed,year,,1,,,,,
+Highlander,Cars,"N19,500,000",Fixed,,YES,1,,,,photos/front.jpg,extra.jpg
+Benz,Cars,12500000,fixed,,yes,1,2014,,,benz,
+,Cars,5000000,fixed,,,1,,,,,
+Too dear,Cars,99999999999999,fixed,,,1,,,,,

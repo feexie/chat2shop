@@ -10,6 +10,7 @@ web/
                   #   /onboarding, /dashboard (layout with nav), /dashboard/categories,
                   #   /dashboard/products (catalogue), /dashboard/products/new,
                   #   /dashboard/products/[id] (view) and /dashboard/products/[id]/edit,
+                  #   /dashboard/products/import (Excel import preview),
                   #   /dashboard/orders, /dashboard/promos, /dashboard/settings
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
@@ -97,9 +98,19 @@ React resets a form after its action runs, and the reset puts each `<select>` (a
 - Keep the counter in the action state, not a separate `useState`. A separate setter fires early, with the old values.
 - See `settings-form.tsx`, `promo-forms.tsx` and `product-form.tsx`. Each has a test that a failed save keeps the chosen values.
 
+## Excel import (X-02a: preview only)
+
+`/dashboard/products/import` makes a template file and previews a filled one. Everything happens in the browser; the page only reads the vendor's category and product names.
+
+- `lib/import/columns.ts`: columns, limits, example rows and instructions. `template-file.ts` turns them into an `.xlsx`.
+- `lib/import/read-file.ts` (with `csv.ts`): file to cells. `preview.ts`: cells to checked rows. Product rules come from `validateProduct`, so they are the product form's own.
+- `lib/import/preview-file.ts` runs both in a web worker (`import.worker.ts`). On the page's own thread, a 200-row file froze a slow phone for over a second.
+- Libraries: `read-excel-file` and `write-excel-file` (MIT), loaded only when a file is read or made.
+- `tests/fixtures/import/`: made-up files. The `.xlsx` ones were saved by Microsoft Excel from the templates.
+
 ## Money
 
-All money is integer kobo. Show amounts only with `formatNaira(kobo)`, read typed prices only with `parseNairaToKobo(text)` and work out deal prices only with `dealPriceKobo(priceKobo, discountPct)`, all from `lib/money.ts`. `tests/money-guard.test.ts` fails if any file under `app/`, `components/` or `lib/` writes `₦`, `NGN`, `toLocaleString`, `Intl.NumberFormat` or `toFixed`. The shared cases in `docs/money_cases.json` are the contract for the Python copy in `api/`.
+All money is integer kobo. Show amounts only with `formatNaira(kobo)`, read typed prices only with `parseNairaToKobo(text)` or, in the import, `parseShorthandNairaToKobo(text)`, which also reads `15k` and `1.5m`, and work out deal prices only with `dealPriceKobo(priceKobo, discountPct)`, all from `lib/money.ts`. `tests/money-guard.test.ts` fails if any file under `app/`, `components/` or `lib/` writes `₦`, `NGN`, `toLocaleString`, `Intl.NumberFormat` or `toFixed`. The shared cases in `docs/money_cases.json` are the contract for the Python copy in `api/`.
 
 ## Run it locally
 

@@ -1,0 +1,6 @@
+name,category,price,stock,Brand,A heading that is much too long to be used as a detail name,,
+EXAMPLE: Office chair,Furniture,45000,4,Comfy,,,
+Desk,Furniture,60000.50,2,,oak,loose,
+Table,,60000,2,,,,
+A name that goes on and on until it is longer than the eighty characters a product name may have,Furniture,100,1,,,,
+Free lamp,Furniture,0,1,,,,

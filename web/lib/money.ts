@@ -118,6 +118,22 @@ export function parseNairaToKobo(input: string): number | null {
 }
 
 /**
+ * parseNairaToKobo, plus the short forms vendors write in a spreadsheet:
+ * "15k" (15,000 naira) and "1.5m" (1,500,000 naira). String maths only.
+ * Returns null if it is not a clear amount or has parts of a kobo.
+ * Callers must show the amount that was read, so the vendor can check it.
+ */
+export function parseShorthandNairaToKobo(input: string): number | null {
+  const short = /^(?:₦|n)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?([km])$/i.exec(input.replace(/\s+/g, ""));
+  if (!short) return parseNairaToKobo(input);
+  const zeros = short[3].toLowerCase() === "k" ? 5 : 8; // kobo in a thousand and in a million naira
+  const fraction = short[2] ?? "";
+  if (fraction.length > zeros) return null;
+  const digits = (short[1].replace(/,/g, "") + fraction.padEnd(zeros, "0")).replace(/^0+(?=\d)/, "");
+  return digits.length > 15 ? null : Number(digits);
+}
+
+/**
  * Kobo as the plain number a vendor would type into a price field, so an
  * edit form can be pre-filled: 2400000 -> "24000", 2400050 -> "24000.50".
  * parseNairaToKobo(koboToNairaInput(k)) === k for every valid amount.
