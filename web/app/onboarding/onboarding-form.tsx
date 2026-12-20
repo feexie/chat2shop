@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { IndustryPicker } from "@/components/industry-picker";
 import { Field, FormMessage, SubmitButton, inputClass } from "@/components/form";
 import {
   CONSENT_CHECKBOX_LABEL,
@@ -11,7 +12,7 @@ import { completeOnboarding, type OnboardingState } from "./actions";
 
 const initialState: OnboardingState = {
   errors: {},
-  values: { businessName: "", whatsapp: "", city: "", consent: false },
+  values: { businessName: "", whatsapp: "", city: "", industry: "", consent: false },
 };
 
 function describedBy(id: string, error: string | undefined, hasHint = false) {
@@ -20,11 +21,16 @@ function describedBy(id: string, error: string | undefined, hasHint = false) {
 }
 
 export function OnboardingForm() {
-  const [state, formAction] = useActionState(completeOnboarding, initialState);
+  // The form remounts after every submission (key), so React's reset after an
+  // action cannot clear the chosen industry. Same pattern as Settings.
+  const [state, formAction] = useActionState<OnboardingState & { submission: number }, FormData>(
+    async (prev, formData) => ({ ...(await completeOnboarding(prev, formData)), submission: prev.submission + 1 }),
+    { ...initialState, submission: 0 },
+  );
   const { errors, values } = state;
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form key={state.submission} action={formAction} className="flex flex-col gap-5" noValidate>
       {state.formError && <FormMessage tone="error">{state.formError}</FormMessage>}
 
       <Field id="businessName" label="Business name" error={errors.businessName}>
@@ -77,6 +83,13 @@ export function OnboardingForm() {
           className={inputClass}
         />
       </Field>
+
+      <IndustryPicker
+        legend="What do you sell?"
+        hint="Sets up the product form for you. You can change it later in Settings."
+        value={values.industry}
+        error={errors.industry}
+      />
 
       <section className="flex flex-col gap-3 rounded-xl border border-line bg-cream p-4">
         <h2 className="text-base font-bold">{CONSENT_NOTICE_TITLE}</h2>

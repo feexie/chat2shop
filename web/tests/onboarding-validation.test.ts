@@ -49,13 +49,14 @@ describe("validateOnboarding", () => {
     businessName: "  Amaka   Couture ",
     whatsapp: "0803 123 4567",
     city: " Abuja ",
+    industry: "cars",
     consent: true,
   };
 
   test("valid input is cleaned for the database", () => {
     expect(validateOnboarding(good)).toEqual({
       ok: true,
-      value: { business_name: "Amaka Couture", whatsapp_phone: "2348031234567", city: "Abuja" },
+      value: { business_name: "Amaka Couture", whatsapp_phone: "2348031234567", city: "Abuja", industry: "cars" },
     });
   });
 
@@ -66,10 +67,10 @@ describe("validateOnboarding", () => {
   });
 
   test("every field reports its own error", () => {
-    const result = validateOnboarding({ businessName: " ", whatsapp: "123", city: "", consent: false });
+    const result = validateOnboarding({ businessName: " ", whatsapp: "123", city: "", industry: "", consent: false });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(Object.keys(result.errors).sort()).toEqual(["businessName", "city", "consent", "whatsapp"]);
+      expect(Object.keys(result.errors).sort()).toEqual(["businessName", "city", "consent", "industry", "whatsapp"]);
     }
   });
 

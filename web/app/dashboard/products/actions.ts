@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireVendor } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { checkPrice, checkStock } from "@/lib/validation/product";
+import { checkPrice, checkStock, priceMaxKobo } from "@/lib/validation/product";
 
 export type QuickEditState = {
   ok?: boolean;
@@ -22,11 +22,11 @@ export async function updatePriceAndStock(
   _prev: QuickEditState,
   formData: FormData,
 ): Promise<QuickEditState> {
-  await requireVendor();
+  const vendor = await requireVendor();
   const id = String(formData.get("id") ?? "");
   const values = { price: String(formData.get("price") ?? ""), stock: String(formData.get("stock") ?? "") };
 
-  const price = formData.has("price") ? checkPrice(values.price) : null;
+  const price = formData.has("price") ? checkPrice(values.price, priceMaxKobo(vendor.industry)) : null;
   const stock = checkStock(values.stock);
   if (!UUID.test(id)) return { formError: "That product no longer exists. Refresh the page.", values };
   if ((price && !price.ok) || !stock.ok) {
@@ -50,6 +50,6 @@ export async function updatePriceAndStock(
     return { formError: "That product no longer exists. Refresh the page.", values };
   }
 
-  revalidatePath("/dashboard/products");
+  revalidatePath("/dashboard/products", "layout");
   return { ok: true };
 }

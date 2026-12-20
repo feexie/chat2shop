@@ -37,7 +37,7 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 - Categories: create, rename, delete (only if empty).
 - Products: create from a photo; fields: name, category, description, price, sizes, colours, stock, status (active, hidden, sold out). Edit price and stock quickly from the list.
 - Catalogue view: grid with photo, name, price, stock; search and filter by category.
-- Promo: one active discount per category, as a percentage, with start and end date and time. The deal price is computed by one shared function and shown next to the normal price.
+- Promo: one active discount per category, as a percentage, with start and end date and time. The deal price is computed by one shared function and shown next to the normal price. A promo lowers only fixed prices, never a price per period or on request.
 - Orders list: buyer, item, size, amount, channel, status (held, awaiting payment, paid, cancelled, expired), with filters.
 - Conversations inbox (read-only in Phase 1, live in Phase 2).
 - Settings: reply mode (draft or auto), business hours, delivery note text, channel connections, payment gateway connection.

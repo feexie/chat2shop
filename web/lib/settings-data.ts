@@ -19,7 +19,7 @@ export async function loadSettings(vendorId: string): Promise<{ row: VendorSetti
   const [vendor, channels, gateways] = await Promise.all([
     supabase
       .from("vendors")
-      .select("business_name, reply_mode, business_hours, delivery_note, low_stock_threshold")
+      .select("business_name, industry, reply_mode, business_hours, delivery_note, low_stock_threshold")
       .eq("id", vendorId)
       .single(),
     supabase.from("channel_accounts").select("channel, status"),

@@ -79,11 +79,13 @@ describe("withDeal", () => {
     categoryId: CAT,
     categoryName: "Gowns",
     priceKobo: 1234500,
+    priceMode: "fixed" as const,
     pricePeriod: null,
     negotiable: false,
     stock: 2,
     status: "active" as const,
     photoPath: null,
+    photoCount: 0,
   };
   test("deal price comes from dealPriceKobo", () => {
     const product = withDeal(base, new Map([[CAT, 10]]));
@@ -91,7 +93,12 @@ describe("withDeal", () => {
     expect(product.deal?.priceKobo).toBe(1110000);
   });
   test("no price, no deal, even while a promo runs", () => {
-    expect(withDeal({ ...base, priceKobo: null }, new Map([[CAT, 10]])).deal).toBeNull();
+    expect(withDeal({ ...base, priceMode: "on_request", priceKobo: null }, new Map([[CAT, 10]])).deal).toBeNull();
+  });
+  test("a price per period is never discounted; a negotiable fixed price is", () => {
+    const discounts = new Map([[CAT, 10]]);
+    expect(withDeal({ ...base, priceMode: "per_period", pricePeriod: "year" }, discounts).deal).toBeNull();
+    expect(withDeal({ ...base, negotiable: true }, discounts).deal?.priceKobo).toBe(1110000);
   });
   test("no promo, no deal", () => {
     expect(withDeal(base, new Map([[CAT2, 10]])).deal).toBeNull();

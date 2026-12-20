@@ -35,7 +35,7 @@ import { DAYS } from "../lib/settings";
 
 function settingsForm(overrides: Record<string, string> = {}) {
   const data = new FormData();
-  const values: Record<string, string> = { business_name: " Calabar Kitchen ", reply_mode: "auto", delivery_note: "Abuja 1 to 2 days.", low_stock: "4" };
+  const values: Record<string, string> = { business_name: " Calabar Kitchen ", industry: "retail_food", reply_mode: "auto", delivery_note: "Abuja 1 to 2 days.", low_stock: "4" };
   for (const day of DAYS) {
     values[`open_${day}`] = "on";
     values[`from_${day}`] = "08:00";
@@ -51,7 +51,7 @@ beforeEach(() => {
   reply.error = null;
 });
 
-test("saving writes only the five settings columns, on the vendor's own row", async () => {
+test("saving writes only the six settings columns, on the vendor's own row", async () => {
   const result = await updateSettings({}, settingsForm());
   expect(result.ok).toBe(true);
   expect(result.values?.replyMode).toBe("auto");
@@ -62,6 +62,7 @@ test("saving writes only the five settings columns, on the vendor's own row", as
     "business_hours",
     "business_name",
     "delivery_note",
+    "industry",
     "low_stock_threshold",
     "reply_mode",
   ]);
@@ -106,11 +107,24 @@ test("onboarding never sets reply_mode, so new vendors get the database default 
   data.set("businessName", "Test Shop");
   data.set("whatsapp", "08031234567");
   data.set("city", "Kano");
+  data.set("industry", "cars");
   data.set("consent", "on");
-  await expect(completeOnboarding({ errors: {}, values: { businessName: "", whatsapp: "", city: "", consent: false } }, data)).rejects.toThrow(
+  await expect(completeOnboarding({ errors: {}, values: { businessName: "", whatsapp: "", city: "", industry: "", consent: false } }, data)).rejects.toThrow(
     "redirect /dashboard",
   );
   const insert = calls.find((c) => c.op === "insert");
   expect(insert?.table).toBe("vendors");
   expect(insert?.payload).not.toHaveProperty("reply_mode");
+  expect(insert?.payload).toHaveProperty("industry", "cars");
+});
+
+test("changing the industry touches only the vendors row, never products", async () => {
+  await updateSettings({}, settingsForm({ industry: "property" }));
+  expect(calls.map((c) => c.table)).toEqual(["vendors"]);
+  expect(calls[0].payload).toHaveProperty("industry", "property");
+});
+
+test("an unknown industry is not saved", async () => {
+  expect((await updateSettings({}, settingsForm({ industry: "pharmacy" }))).errors?.industry).toBe("Choose what you sell.");
+  expect(calls).toHaveLength(0);
 });

@@ -9,7 +9,7 @@ import { validateOnboarding, type OnboardingField } from "@/lib/validation/onboa
 export type OnboardingState = {
   errors: Partial<Record<OnboardingField, string>>;
   formError?: string;
-  values: { businessName: string; whatsapp: string; city: string; consent: boolean };
+  values: { businessName: string; whatsapp: string; city: string; industry: string; consent: boolean };
 };
 
 // Creates the vendor's row. Row-level security only allows a row for the
@@ -22,6 +22,7 @@ export async function completeOnboarding(
     businessName: String(formData.get("businessName") ?? ""),
     whatsapp: String(formData.get("whatsapp") ?? ""),
     city: String(formData.get("city") ?? ""),
+    industry: String(formData.get("industry") ?? ""),
     consent: formData.get("consent") === "on",
   };
 

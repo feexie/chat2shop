@@ -1,6 +1,7 @@
 {
   "id": "other",
   "label": "Something else",
+  "description": "Anything that does not fit the groups above.",
   "default_price_mode": "fixed",
   "default_price_period": null,
   "default_negotiable": false,

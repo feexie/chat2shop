@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { FormMessage, SubmitButton, inputClass } from "@/components/form";
 import type { CatalogueProduct } from "@/lib/catalogue";
@@ -57,10 +58,20 @@ export function ProductCard({ product, supabaseUrl }: { product: CatalogueProduc
             −{product.deal.pct}%
           </span>
         )}
+        {product.photoCount > 1 && (
+          <span className="absolute bottom-2 right-2 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-bold text-white">
+            {`+${product.photoCount - 1} ${product.photoCount === 2 ? "photo" : "photos"}`}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="line-clamp-2 font-semibold leading-snug">{product.name}</p>
+        <Link
+          href={`/dashboard/products/${product.id}`}
+          className="line-clamp-2 font-semibold leading-snug hover:text-brand"
+        >
+          {product.name}
+        </Link>
         <p className="text-xs text-gray-500">{product.categoryName}</p>
 
         {editing ? (
@@ -159,6 +170,13 @@ export function ProductCard({ product, supabaseUrl }: { product: CatalogueProduc
             >
               {hasPrice ? "Edit price & stock" : "Edit stock"}
             </button>
+            <Link
+              href={`/dashboard/products/${product.id}/edit`}
+              aria-label={`Edit everything about ${product.name}`}
+              className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand hover:text-brand-dark"
+            >
+              Edit everything
+            </Link>
           </>
         )}
       </div>

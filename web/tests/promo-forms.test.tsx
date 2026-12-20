@@ -61,6 +61,17 @@ test("running promos show the end time, a link to deal prices, and End now asks 
   expect(stopPromo).toHaveBeenCalledTimes(1);
 });
 
+test("the form says which prices a promo lowers, and a promo with nothing to lower says so", () => {
+  render(
+    <>
+      <NewPromoForm categories={[{ id: CAT, name: "Flats" }]} defaultStart="2026-12-12T12:00" />
+      <PromoList title="Running now" promos={[view({ productCount: 0 })]} empty="No promo is running." />
+    </>,
+  );
+  expect(screen.getByText(/A promo lowers fixed prices only/)).toBeDefined();
+  expect(screen.getByText("No fixed-price products in this category yet")).toBeDefined();
+});
+
 test("scheduled promos show both times and offer Cancel; empty lists say so", () => {
   render(
     <>

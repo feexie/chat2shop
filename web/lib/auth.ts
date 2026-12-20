@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import type { Industry } from "@/lib/industry-templates";
 import { createClient } from "@/lib/supabase/server";
 
 // Data Access Layer: the one place pages ask "who is signed in?".
@@ -12,6 +13,8 @@ export type Vendor = {
   business_name: string;
   city: string;
   whatsapp_phone: string;
+  /** Which template new products start from. */
+  industry: Industry;
 };
 
 /** The signed-in user's id, or null. Verified with getClaims (Supabase docs). */
@@ -34,7 +37,7 @@ export const getVendor = cache(async (): Promise<Vendor | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vendors")
-    .select("id, business_name, city, whatsapp_phone")
+    .select("id, business_name, city, whatsapp_phone, industry")
     .eq("auth_user_id", userId)
     .maybeSingle();
   if (error) throw new Error(`Could not load vendor: ${error.message}`);

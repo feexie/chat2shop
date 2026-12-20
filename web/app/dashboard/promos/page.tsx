@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireVendor } from "@/lib/auth";
 import { listCategories } from "@/lib/categories";
+import { countFixedPriceProducts } from "@/lib/products";
 import { listCurrentPromos } from "@/lib/promo-list";
 import { promoState } from "@/lib/promos";
 import { formatLagos, toLagosInput } from "@/lib/time";
@@ -26,8 +27,11 @@ export default function PromosPage() {
 async function Promos() {
   await requireVendor(); // its Supabase client awaits io(), so reading the clock below is request-time
   const now = new Date();
-  const [categories, promos] = await Promise.all([listCategories(), listCurrentPromos(now)]);
-  const counts = new Map(categories.map((c) => [c.id, c.productCount]));
+  const [categories, promos, counts] = await Promise.all([
+    listCategories(),
+    listCurrentPromos(now),
+    countFixedPriceProducts(),
+  ]);
 
   const views: PromoView[] = [];
   for (const promo of promos) {

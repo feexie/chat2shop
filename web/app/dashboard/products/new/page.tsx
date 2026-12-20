@@ -7,7 +7,7 @@ import { publicPhotoUrl, thumbPathFor } from "@/lib/photos";
 import { priceLabel } from "@/lib/price";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { ProductForm } from "./product-form";
+import { ProductForm } from "../product-form";
 
 export default function NewProductPage({ searchParams }: PageProps<"/dashboard/products/new">) {
   return (
@@ -59,6 +59,8 @@ async function NewProduct({
         <ProductForm
           key={addedId ?? "new"}
           vendorId={vendor.id}
+          industry={vendor.industry}
+          supabaseUrl={supabaseEnv().url}
           categories={categories.map(({ id, name }) => ({ id, name }))}
         />
       </div>

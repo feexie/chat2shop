@@ -24,6 +24,10 @@ export type PricePeriod = (typeof PRICE_PERIODS)[number];
 export const MAX_PRODUCT_PHOTOS = 10;
 export const MAX_PRODUCT_DETAILS = 20;
 export const DETAIL_LABEL_MAX = 40;
+export const DETAIL_VALUE_MAX = 200;
+
+/** The detail that holds the chosen listing type (For sale, For rent). */
+export const LISTING_TYPE_LABEL = "Listing type";
 
 /**
  * Suggested labels that already have their own column on products. The form
@@ -59,6 +63,8 @@ export type ListingType = PriceDefault & {
 export type IndustryTemplate = PriceDefault & {
   id: Industry;
   label: string;
+  /** One line shown where the vendor chooses an industry. */
+  description: string;
   /** Property only: sale and rent, each with its own price default. */
   listing_types?: ListingType[];
   suggested_detail_labels: string[];
@@ -151,6 +157,7 @@ export function parseTemplate(raw: unknown): IndustryTemplate {
   const template: IndustryTemplate = {
     id,
     label: text(raw.label, "label"),
+    description: text(raw.description, "description"),
     ...priceDefault(raw, "the template"),
     suggested_detail_labels: labels,
     photo_guidance: { recommended_count: count, shots: textList(photos.shots, "shots") },
@@ -164,6 +171,7 @@ export function parseTemplate(raw: unknown): IndustryTemplate {
     }
     const types = raw.listing_types.map(listingType);
     if (new Set(types.map((type) => type.id)).size !== types.length) fail("listing_types has a repeated id");
+    if (!labels.includes(LISTING_TYPE_LABEL)) fail(`listing_types needs the detail label "${LISTING_TYPE_LABEL}"`);
     template.listing_types = types;
   }
   return template;
@@ -171,6 +179,10 @@ export function parseTemplate(raw: unknown): IndustryTemplate {
 
 /** All templates, in the order onboarding shows them. */
 export const INDUSTRY_TEMPLATES: readonly IndustryTemplate[] = [retailFood, cars, property, other].map(parseTemplate);
+
+export function isIndustry(value: unknown): value is Industry {
+  return isOneOf(INDUSTRIES, value);
+}
 
 /** The template for vendors.industry. */
 export function templateFor(industry: Industry): IndustryTemplate {

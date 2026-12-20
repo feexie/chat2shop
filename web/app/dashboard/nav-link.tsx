@@ -2,10 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
 
-export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+type Props = { href: string; children: ReactNode };
+
+// The address is unknown while /dashboard/products/[id] is prerendered, so the
+// plain link is the fallback and the highlight follows at request time.
+// Docs: node_modules/next/dist/docs/messages/blocking-prerender-client-hook.md
+export function NavLink(props: Props) {
+  return (
+    <Suspense fallback={<LinkView {...props} active={false} />}>
+      <CurrentLink {...props} />
+    </Suspense>
+  );
+}
+
+function CurrentLink(props: Props) {
   const pathname = usePathname();
-  const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  const active = props.href === "/dashboard" ? pathname === props.href : pathname.startsWith(props.href);
+  return <LinkView {...props} active={active} />;
+}
+
+function LinkView({ href, children, active }: Props & { active: boolean }) {
   return (
     <Link
       href={href}

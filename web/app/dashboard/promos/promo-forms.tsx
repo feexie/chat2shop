@@ -17,6 +17,7 @@ export type PromoView = {
   state: "active" | "scheduled";
   startsLabel: string;
   endsLabel: string;
+  /** Fixed-price products in the category: the ones the promo lowers. */
   productCount: number;
 };
 
@@ -45,6 +46,9 @@ export function NewPromoForm({
   return (
     <form key={state.saves} action={action} className="flex flex-col gap-4" noValidate>
       <h2 className="text-lg font-bold">New promo</h2>
+      <p className="text-sm text-gray-600">
+        A promo lowers fixed prices only. Prices per night, month or year, and prices on request, stay the same.
+      </p>
       {state.ok && <FormMessage tone="info">Promo saved.</FormMessage>}
       <Field id="categoryId" label="Category" error={err.categoryId}>
         {/* React 19 resets a form after its action runs, and that reset puts a
@@ -154,7 +158,9 @@ function PromoItem({ promo }: { promo: PromoView }) {
             href={`/dashboard/products?category=${promo.categoryId}`}
             className="text-sm font-semibold text-brand hover:text-brand-dark"
           >
-            {promo.productCount === 1 ? "1 product" : `${promo.productCount} products`}: see deal prices
+            {promo.productCount === 0
+              ? "No fixed-price products in this category yet"
+              : `${promo.productCount === 1 ? "1 product" : `${promo.productCount} products`}: see deal prices`}
           </Link>
         </div>
         {!confirming && (

@@ -43,6 +43,7 @@ describe("settingsFromRow", () => {
   test("a new vendor (column defaults) shows draft, suggested hours not yet saved, threshold 2", () => {
     const { values, hoursSet } = settingsFromRow({
       business_name: "Calabar Kitchen",
+      industry: "other",
       reply_mode: "draft",
       business_hours: null,
       delivery_note: null,
@@ -58,6 +59,7 @@ describe("settingsFromRow", () => {
   test("saved values come back as they were", () => {
     const { values, hoursSet } = settingsFromRow({
       business_name: "Calabar Kitchen",
+      industry: "other",
       reply_mode: "auto",
       business_hours: week,
       delivery_note: "Abuja 1 to 2 days.",
@@ -72,7 +74,7 @@ describe("settingsFromRow", () => {
 
 function form(overrides: Record<string, string | null> = {}) {
   const data = new FormData();
-  const base: Record<string, string> = { business_name: "  Calabar   Kitchen ", reply_mode: "auto", delivery_note: "  Abuja 1 to 2 days.\r\nElsewhere 3 to 5.  ", low_stock: "3" };
+  const base: Record<string, string> = { business_name: "  Calabar   Kitchen ", industry: "other", reply_mode: "auto", delivery_note: "  Abuja 1 to 2 days.\r\nElsewhere 3 to 5.  ", low_stock: "3" };
   for (const day of DAYS) {
     if (day !== "sun") base[`open_${day}`] = "on";
     base[`from_${day}`] = "09:00";
@@ -83,12 +85,13 @@ function form(overrides: Record<string, string | null> = {}) {
 }
 
 describe("validateSettings", () => {
-  test("a valid form becomes exactly the five columns", () => {
+  test("a valid form becomes exactly the six columns", () => {
     const result = validateSettings(readSettingsForm(form()));
     expect(result).toEqual({
       ok: true,
       update: {
         business_name: "Calabar Kitchen",
+        industry: "other",
         reply_mode: "auto",
         business_hours: { ...Object.fromEntries(DAYS.map((d) => [d, { open: "09:00", close: "18:00" }])), sun: null },
         delivery_note: "Abuja 1 to 2 days.\nElsewhere 3 to 5.",
@@ -130,7 +133,7 @@ describe("validateSettings", () => {
   test("the business name follows the same rule as onboarding", () => {
     for (const name of ["", "A", "Calabar  Kitchen", "x".repeat(81)]) {
       const settings = validateSettings(readSettingsForm(form({ business_name: name })));
-      const onboarding = validateOnboarding({ businessName: name, whatsapp: "08031234567", city: "Kano", consent: true });
+      const onboarding = validateOnboarding({ businessName: name, whatsapp: "08031234567", city: "Kano", industry: "other", consent: true });
       expect(settings.ok).toBe(onboarding.ok);
       if (settings.ok && onboarding.ok) expect(settings.update.business_name).toBe(onboarding.value.business_name);
     }

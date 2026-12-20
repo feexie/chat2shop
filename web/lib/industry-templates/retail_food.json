@@ -1,6 +1,7 @@
 {
   "id": "retail_food",
   "label": "Retail and food",
+  "description": "Clothes, shoes, gadgets, groceries, meals. Usually one price and one photo.",
   "default_price_mode": "fixed",
   "default_price_period": null,
   "default_negotiable": false,

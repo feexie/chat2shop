@@ -9,6 +9,7 @@ web/
   app/            # routes (App Router): / landing, /login, /auth/confirm,
                   #   /onboarding, /dashboard (layout with nav), /dashboard/categories,
                   #   /dashboard/products (catalogue), /dashboard/products/new,
+                  #   /dashboard/products/[id] (view) and /dashboard/products/[id]/edit,
                   #   /dashboard/orders, /dashboard/promos, /dashboard/settings
   components/     # shared UI: form fields, wordmark
   lib/            # helpers; money.ts formats every naira amount (see below)
@@ -52,7 +53,7 @@ Pages check the user with `lib/auth.ts` (`requireUserId`, `requireVendor`). Row-
 
 ## Product photos
 
-`/dashboard/products/new` (D-06) resizes the photo in the browser (`lib/image-resize.ts`) to at most 1600 px as a JPEG, plus a 400 px thumbnail for lists. It uploads both straight to the Storage bucket `product-photos` with the browser Supabase client, then the server action saves the product.
+`/dashboard/products/new` and `/dashboard/products/[id]/edit` share `product-form.tsx`. What it shows comes from the vendor's industry template (`lib/industry-templates/`). It takes up to 10 JPG, PNG or WebP photos and resizes each in the browser (`lib/image-resize.ts`) to at most 1600 px as a JPEG (5 MB at most), plus a 400 px thumbnail. It uploads both straight to the Storage bucket `product-photos` with the browser Supabase client. Then the server action `save-product.ts` checks everything again and calls the database function `save_product` (migration 008), which writes the product, its photos and its details together and sets `photo_path` to the main photo. Files of removed photos are deleted after the save. `lib/validation/product.ts` holds the rules for both sides.
 - The upload happens only after the form passes validation, and the photos are removed again if saving fails.
 - Paths and URLs: `lib/photos.ts`. Bucket and policies: `supabase/migrations/003_product_photos.sql`.
 - Photos are shown with plain `<img>` (already resized), so Vercel's image optimisation quota isn't used.

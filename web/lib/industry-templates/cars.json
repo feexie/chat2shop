@@ -1,6 +1,7 @@
 {
   "id": "cars",
   "label": "Cars",
+  "description": "Cars and other vehicles. Several photos, and details such as year and mileage.",
   "default_price_mode": "fixed",
   "default_price_period": null,
   "default_negotiable": true,

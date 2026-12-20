@@ -1,7 +1,8 @@
 // Vendor settings rules shared by the server action, the page and the tests.
 // No server-only imports: safe in the browser too.
 
-import { validateBusinessName } from "@/lib/validation/onboarding";
+import { isIndustry, type Industry } from "@/lib/industry-templates";
+import { INDUSTRY_ERROR, validateBusinessName } from "@/lib/validation/onboarding";
 //
 // business_hours (vendors.business_hours, jsonb) format, read by the agent's
 // get_business_info tool (docs/AGENT_SPEC.md): one key per day, Nigeria time,
@@ -55,6 +56,7 @@ export type DayForm = { open: boolean; from: string; to: string };
 
 export type SettingsValues = {
   businessName: string;
+  industry: string;
   replyMode: ReplyMode;
   hours: Record<Day, DayForm>;
   deliveryNote: string;
@@ -83,6 +85,7 @@ export function hoursToForm(hours: BusinessHours): Record<Day, DayForm> {
 
 export type VendorSettingsRow = {
   business_name: string;
+  industry: string;
   reply_mode: string;
   business_hours: unknown;
   delivery_note: string | null;
@@ -96,6 +99,7 @@ export function settingsFromRow(row: VendorSettingsRow): { values: SettingsValue
     hoursSet: hours !== null,
     values: {
       businessName: row.business_name,
+      industry: row.industry,
       replyMode: row.reply_mode === "auto" ? "auto" : "draft",
       hours: hoursToForm(hours ?? SUGGESTED_HOURS),
       deliveryNote: row.delivery_note ?? "",
@@ -104,7 +108,7 @@ export function settingsFromRow(row: VendorSettingsRow): { values: SettingsValue
   };
 }
 
-/** Field names: business_name, reply_mode, open_<day> (checkbox), from_<day>, to_<day>, delivery_note, low_stock. */
+/** Field names: business_name, industry, reply_mode, open_<day> (checkbox), from_<day>, to_<day>, delivery_note, low_stock. */
 export function readSettingsForm(data: FormData): SettingsValues {
   const text = (name: string) => String(data.get(name) ?? "");
   const hours = {} as Record<Day, DayForm>;
@@ -113,6 +117,7 @@ export function readSettingsForm(data: FormData): SettingsValues {
   }
   return {
     businessName: text("business_name"),
+    industry: text("industry"),
     // Anything but "draft" or "auto" is caught by validateSettings.
     replyMode: text("reply_mode") as ReplyMode,
     hours,
@@ -121,17 +126,18 @@ export function readSettingsForm(data: FormData): SettingsValues {
   };
 }
 
-export type SettingsErrors = Partial<Record<"businessName" | "replyMode" | "deliveryNote" | "lowStock" | `hours_${Day}`, string>>;
+export type SettingsErrors = Partial<Record<"businessName" | "industry" | "replyMode" | "deliveryNote" | "lowStock" | `hours_${Day}`, string>>;
 
 export type SettingsUpdate = {
   business_name: string;
+  industry: Industry;
   reply_mode: ReplyMode;
   business_hours: BusinessHours;
   delivery_note: string | null;
   low_stock_threshold: number;
 };
 
-/** The columns to update, or the errors to show. Only these five columns are ever written. */
+/** The columns to update, or the errors to show. Only these six columns are ever written. */
 export function validateSettings(
   values: SettingsValues,
 ): { ok: true; update: SettingsUpdate } | { ok: false; errors: SettingsErrors } {
@@ -139,6 +145,9 @@ export function validateSettings(
 
   const name = validateBusinessName(values.businessName);
   if (!name.ok) errors.businessName = name.error;
+
+  const industry = isIndustry(values.industry) ? values.industry : null;
+  if (!industry) errors.industry = INDUSTRY_ERROR;
 
   if (values.replyMode !== "draft" && values.replyMode !== "auto") errors.replyMode = "Choose how replies are sent.";
 
@@ -171,11 +180,12 @@ export function validateSettings(
     errors.lowStock = `Enter a whole number from 0 to ${LOW_STOCK_MAX}.`;
   }
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (Object.keys(errors).length > 0 || !industry) return { ok: false, errors };
   return {
     ok: true,
     update: {
       business_name: name.ok ? name.value : "",
+      industry,
       reply_mode: values.replyMode,
       business_hours: hours,
       delivery_note: note === "" ? null : note,

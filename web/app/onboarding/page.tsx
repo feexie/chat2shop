@@ -10,7 +10,7 @@ export default function OnboardingPage() {
       <Wordmark />
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">Set up your shop</h1>
-        <p className="text-gray-600">Three quick details, then you can add your products.</p>
+        <p className="text-gray-600">A few quick details, then you can add your products.</p>
       </div>
       <div className="rounded-2xl border border-line bg-white p-5">
         <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>

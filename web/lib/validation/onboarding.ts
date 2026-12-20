@@ -1,17 +1,20 @@
 // Onboarding form rules. Used by the server action (the source of truth)
 // and safe to use in the browser for early feedback.
 
+import { isIndustry, type Industry } from "@/lib/industry-templates";
+
 export type OnboardingInput = {
   businessName: string;
   whatsapp: string;
   city: string;
+  industry: string;
   consent: boolean;
 };
 
 export type OnboardingField = keyof OnboardingInput;
 
 export type OnboardingResult =
-  | { ok: true; value: { business_name: string; whatsapp_phone: string; city: string } }
+  | { ok: true; value: { business_name: string; whatsapp_phone: string; city: string; industry: Industry } }
   | { ok: false; errors: Partial<Record<OnboardingField, string>> };
 
 /**
@@ -35,6 +38,9 @@ export function normalizeNigerianWhatsApp(input: string): string | null {
 
   return /^[789][01]\d{8}$/.test(national) ? `234${national}` : null;
 }
+
+/** Shown by onboarding and Settings when no template is chosen. */
+export const INDUSTRY_ERROR = "Choose what you sell.";
 
 export const BUSINESS_NAME_MIN = 2;
 export const BUSINESS_NAME_MAX = 80;
@@ -72,10 +78,13 @@ export function validateOnboarding(input: OnboardingInput): OnboardingResult {
   if (city.length < CITY_MIN) errors.city = "Enter the city you sell from.";
   else if (city.length > CITY_MAX) errors.city = `Keep the city under ${CITY_MAX} characters.`;
 
+  const industry = isIndustry(input.industry) ? input.industry : null;
+  if (!industry) errors.industry = INDUSTRY_ERROR;
+
   if (!input.consent) errors.consent = "Please agree to the data notice to continue.";
 
-  if (Object.keys(errors).length > 0 || !whatsapp) return { ok: false, errors };
-  return { ok: true, value: { business_name: businessName, whatsapp_phone: whatsapp, city } };
+  if (Object.keys(errors).length > 0 || !whatsapp || !industry) return { ok: false, errors };
+  return { ok: true, value: { business_name: businessName, whatsapp_phone: whatsapp, city, industry } };
 }
 
 /** Basic email check for the sign-in form; Supabase does the real check. */

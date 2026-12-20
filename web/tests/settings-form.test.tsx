@@ -23,7 +23,7 @@ function realisticAction() {
     return result.ok ? { ok: true, values } : { errors: result.errors, values };
   });
 }
-const fresh = settingsFromRow({ business_name: "CCalabar Kitchen", reply_mode: "draft", business_hours: null, delivery_note: null, low_stock_threshold: 2 });
+const fresh = settingsFromRow({ business_name: "CCalabar Kitchen", industry: "other", reply_mode: "draft", business_hours: null, delivery_note: null, low_stock_threshold: 2 });
 const radio = (name: RegExp) => screen.getByRole("radio", { name }) as HTMLInputElement;
 const box = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
@@ -108,4 +108,16 @@ test("the delivery note says fees get their own field, and the note is described
   render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
   const hint = screen.getByText("Describe how delivery works. Delivery fees will have their own field.");
   expect(field("Delivery note").getAttribute("aria-describedby")).toBe(hint.id);
+});
+
+test("an existing vendor is Something else, can choose Cars, and it stays after saving", async () => {
+  realisticAction();
+  render(<SettingsForm initial={fresh.values} hoursSet={fresh.hoursSet} />);
+  expect(radio(/^Something else/).checked).toBe(true);
+  expect(screen.getByText(/Products you already have do not change/)).toBeDefined();
+  fireEvent.click(radio(/^Cars/));
+  await save();
+  expect(updateSettings.mock.calls[0][1].get("industry")).toBe("cars");
+  expect(screen.getByText("Settings saved.")).toBeDefined();
+  expect(radio(/^Cars/).checked).toBe(true);
 });

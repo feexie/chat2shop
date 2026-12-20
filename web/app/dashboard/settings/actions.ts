@@ -7,7 +7,7 @@ import { readSettingsForm, validateSettings, type SettingsErrors, type SettingsV
 
 export type SettingsState = { ok?: boolean; errors?: SettingsErrors; formError?: string; values?: SettingsValues };
 
-// Saves the five settings columns (business name included) on the signed-in vendor's own row; RLS
+// Saves the six settings columns (business name and industry included) on the signed-in vendor's own row; RLS
 // (vendors_update_own) blocks any other row. Values always come back, so the
 // form shows what was typed (on errors) or saved (on success) after React
 // resets it.

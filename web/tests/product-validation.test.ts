@@ -1,22 +1,29 @@
 import { describe, expect, test } from "vitest";
-import { parseList, validateProduct, type ProductInput } from "../lib/validation/product";
-import { fitWithin, isVendorPhotoPath, photoPaths, publicPhotoUrl, thumbPathFor } from "../lib/photos";
+import { parseList, validateProduct as validate, type ProductInput } from "../lib/validation/product";
+import { fitWithin, isVendorPhotoPath, moveItem, photoPaths, productPhotoPaths, publicPhotoUrl, thumbPathFor } from "../lib/photos";
 
 const vendorId = "b0000000-0000-4000-8000-000000000001";
 const otherVendor = "b0000000-0000-4000-8000-000000000002";
 const photoId = "d0000000-0000-4000-8000-000000000009";
 const categoryId = "c0000000-0000-4000-8000-000000000001";
 
+const rules = { vendorId, industry: "other", photoRequired: true } as const;
+const validateProduct = (input: ProductInput, vendor: string) => validate(input, { ...rules, vendorId: vendor });
+
 const good: ProductInput = {
   name: "  Navy   Ankara Midi ",
   categoryId,
   description: "  Cotton, fully lined.  ",
+  priceMode: "fixed",
   price: "₦24,000",
+  pricePeriod: "",
+  negotiable: false,
   sizes: "10, 12 ,14, 12",
   colours: "Navy, navy, Red",
   stock: "3",
   status: "active",
-  photoPath: photoPaths(vendorId, photoId).photo,
+  details: [],
+  photos: [photoPaths(vendorId, photoId).photo],
 };
 
 describe("validateProduct", () => {
@@ -25,27 +32,33 @@ describe("validateProduct", () => {
     expect(result).toEqual({
       ok: true,
       value: {
-        name: "Navy Ankara Midi",
-        category_id: categoryId,
-        description: "Cotton, fully lined.",
-        price_kobo: 2400000,
-        sizes: ["10", "12", "14"],
-        colours: ["Navy", "Red"],
-        stock: 3,
-        status: "active",
-        photo_path: `${vendorId}/${photoId}.jpg`,
+        product: {
+          name: "Navy Ankara Midi",
+          category_id: categoryId,
+          description: "Cotton, fully lined.",
+          price_kobo: 2400000,
+          price_mode: "fixed",
+          price_period: null,
+          negotiable: false,
+          sizes: ["10", "12", "14"],
+          colours: ["Navy", "Red"],
+          stock: 3,
+          status: "active",
+        },
+        photos: [`${vendorId}/${photoId}.jpg`],
+        details: [],
       },
     });
-    if (result.ok) expect(Number.isInteger(result.value.price_kobo)).toBe(true);
+    if (result.ok) expect(Number.isInteger(result.value.product.price_kobo)).toBe(true);
   });
 
   test("empty optional fields are fine; blank description is stored as null", () => {
     const result = validateProduct({ ...good, description: " ", sizes: "", colours: " , " }, vendorId);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.description).toBeNull();
-      expect(result.value.sizes).toEqual([]);
-      expect(result.value.colours).toEqual([]);
+      expect(result.value.product.description).toBeNull();
+      expect(result.value.product.sizes).toEqual([]);
+      expect(result.value.product.colours).toEqual([]);
     }
   });
 
@@ -55,13 +68,13 @@ describe("validateProduct", () => {
 
   test("an empty form lists every required field", () => {
     const result = validateProduct(
-      { name: "", categoryId: "", description: "", price: "", sizes: "", colours: "", stock: "", status: "", photoPath: "" },
+      { name: "", categoryId: "", description: "", priceMode: "", price: "", pricePeriod: "", negotiable: false, sizes: "", colours: "", stock: "", status: "", details: [], photos: [] },
       vendorId,
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(Object.keys(result.errors).sort()).toEqual(
-        ["categoryId", "name", "photoPath", "price", "status", "stock"].sort(),
+        ["categoryId", "name", "photos", "price", "priceMode", "status", "stock"].sort(),
       );
     }
   });
@@ -95,9 +108,9 @@ describe("validateProduct", () => {
 
   test("the photo must be in this vendor's folder", () => {
     const theirs = photoPaths(otherVendor, photoId).photo;
-    const result = validateProduct({ ...good, photoPath: theirs }, vendorId);
+    const result = validateProduct({ ...good, photos: [theirs] }, vendorId);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.photoPath).toMatch(/not valid/);
+    if (!result.ok) expect(result.errors.photos).toMatch(/not valid/);
   });
 
   test("category must be an id", () => {
@@ -108,6 +121,98 @@ describe("validateProduct", () => {
     const many = Array.from({ length: 21 }, (_, i) => String(i)).join(",");
     expect(validateProduct({ ...good, sizes: many }, vendorId).ok).toBe(false);
     expect(validateProduct({ ...good, colours: "x".repeat(31) }, vendorId).ok).toBe(false);
+  });
+});
+
+describe("price modes", () => {
+  const product = (input: Partial<ProductInput>) => {
+    const result = validateProduct({ ...good, ...input }, vendorId);
+    return result.ok ? result.value.product : result.errors;
+  };
+  test("per period keeps its period and the negotiable mark", () => {
+    expect(product({ priceMode: "per_period", pricePeriod: "year", price: "3,500,000", negotiable: true })).toMatchObject({
+      price_mode: "per_period", price_period: "year", price_kobo: 350000000, negotiable: true,
+    });
+  });
+  test("per period needs a period", () => {
+    for (const pricePeriod of ["", "week"]) {
+      expect(product({ priceMode: "per_period", pricePeriod })).toEqual({ pricePeriod: "Choose night, month or year." });
+    }
+  });
+  test("on request stores no price, no period and no negotiable mark, whatever else was sent", () => {
+    expect(product({ priceMode: "on_request", price: "24000", pricePeriod: "year", negotiable: true })).toMatchObject({
+      price_mode: "on_request", price_kobo: null, price_period: null, negotiable: false,
+    });
+  });
+  test("a fixed price never keeps a period", () => {
+    expect(product({ pricePeriod: "year", negotiable: true })).toMatchObject({ price_period: null, negotiable: true });
+  });
+  test.each(["fixed", "per_period"])("%s needs a price", (priceMode) => {
+    expect(product({ priceMode, pricePeriod: "year", price: "" })).toEqual({ price: "Enter the price." });
+  });
+  test.each([["cars", true], ["property", true], ["retail_food", false], ["other", false]] as const)(
+    "₦150,000,000 in %s: allowed %s",
+    (industry, allowed) => {
+      expect(validate({ ...good, price: "150,000,000" }, { ...rules, industry }).ok).toBe(allowed);
+    },
+  );
+});
+
+describe("details", () => {
+  const check = (details: ProductInput["details"]) => {
+    const result = validateProduct({ ...good, details }, vendorId);
+    return result.ok ? result.value.details : result.errors.details;
+  };
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `Label ${i}`, value: "x" }));
+  test("are trimmed, kept in order, and empty rows are dropped", () => {
+    expect(check([{ label: " Year ", value: " 2015 " }, { label: "", value: " " }, { label: "Fuel  type", value: "Petrol" }])).toEqual([
+      { label: "Year", value: "2015" },
+      { label: "Fuel type", value: "Petrol" },
+    ]);
+  });
+  test("20 are allowed, 21 get a clear message", () => {
+    expect(check(rows(20))).toHaveLength(20);
+    expect(check(rows(21))).toBe("A product can have at most 20 details. Remove 1.");
+  });
+  test("40 and 200 characters are allowed, one more is not", () => {
+    expect(check([{ label: "l".repeat(40), value: "v".repeat(200) }])).toHaveLength(1);
+    expect(check([{ label: "l".repeat(41), value: "v" }])).toMatch(/under 40 characters/);
+    expect(check([{ label: "Year", value: "v".repeat(201) }])).toMatch(/"Year" under 200 characters/);
+  });
+  test("a missing name, a missing value and a repeat are named", () => {
+    expect(check([{ label: "", value: "6 months" }])).toMatch(/Give "6 months" a name/);
+    expect(check([{ label: "Warranty", value: "" }])).toBe('Fill in "Warranty", or remove it.');
+    expect(check([{ label: "Year", value: "2015" }, { label: "year", value: "2016" }])).toBe('"year" is listed twice. Remove one.');
+  });
+});
+
+describe("photos", () => {
+  const path = (i: number) => photoPaths(vendorId, `d0000000-0000-4000-8000-${String(i).padStart(12, "0")}`).photo;
+  const check = (photos: string[], photoRequired = true) => {
+    const result = validate({ ...good, photos }, { ...rules, photoRequired });
+    return result.ok ? result.value.photos : result.errors.photos;
+  };
+  test("10 are allowed in the order given, 11 get a clear message", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => path(10 - i));
+    expect(check(ten)).toEqual(ten);
+    expect(check([...ten, path(11)])).toBe("A product can have at most 10 photos. Remove 1.");
+  });
+  test("the same photo twice is refused", () => {
+    expect(check([path(1), path(1)])).toMatch(/not valid/);
+  });
+  test("no photo is allowed only when the product never had one", () => {
+    expect(check([])).toBe("Add a photo of the product.");
+    expect(check([], false)).toEqual([]);
+  });
+  test("product_photos decide the order; photo_path is only the fallback", () => {
+    const stored = [{ path: path(2), sort_order: 1 }, { path: path(1), sort_order: 0 }];
+    expect(productPhotoPaths(stored, path(9))).toEqual([path(1), path(2)]);
+    expect(productPhotoPaths([], path(9))).toEqual([path(9)]);
+    expect(productPhotoPaths(null, null)).toEqual([]);
+  });
+  test("moveItem", () => {
+    expect(moveItem(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+    expect(moveItem(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
   });
 });
 

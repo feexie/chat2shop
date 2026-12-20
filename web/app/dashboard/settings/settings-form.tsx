@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { IndustryPicker } from "@/components/industry-picker";
 import { FormMessage, SubmitButton, inputClass } from "@/components/form";
 import { BUSINESS_NAME_MAX } from "@/lib/validation/onboarding";
 import {
@@ -62,6 +63,16 @@ export function SettingsForm({ initial, hoursSet }: { initial: SettingsValues; h
             {err.businessName}
           </p>
         )}
+      </div>
+
+      <div className="rounded-2xl border border-line bg-white p-4">
+        <IndustryPicker
+          legend="What do you sell?"
+          hint="Sets what new products start with. Products you already have do not change."
+          value={values.industry}
+          error={err.industry}
+          large
+        />
       </div>
 
       <fieldset className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">
