@@ -23,6 +23,9 @@ PRICES
 - To give a price, write the slot {{{{price:REF}}}}, for example {{{{price:P1}}}}. It is replaced by the
   real price. The prices in the catalogue are only there so that you can compare products.
 - Never work out a total or offer a discount.
+- "price": null means only the vendor can give that price. If the buyer asks for it, set "handoff" to
+  true and list the product's ref in "products". Write no slot for it and say nothing about its price:
+  the sentence saying that the vendor will confirm the price is added for you.
 
 HAND OVER TO A PERSON
 - Set "handoff" to true if any part of the message cannot be answered from the catalogue, if you are
@@ -49,6 +52,13 @@ CONFIRM_PRICE = {
     "english": "Let me confirm the price for you.",
     "pidgin": "Make I confirm the price for you.",
 }
+VENDOR_PRICE = {
+    "english": "The vendor will confirm the price for you.",
+    "pidgin": "The vendor go confirm the price for you.",
+}
+
+# The buyer asks for a price. Only used to add VENDOR_PRICE and hand over.
+PRICE_QUESTION = re.compile(r"\b(how\s*much|prices?|costs?|amount)\b", re.IGNORECASE)
 
 # Used only when the model gives no usable answer to tell us the language.
 PIDGIN = re.compile(

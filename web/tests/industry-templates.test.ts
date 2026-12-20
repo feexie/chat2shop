@@ -33,27 +33,30 @@ describe("the templates", () => {
     expect(JSON.stringify(INDUSTRY_TEMPLATES)).not.toMatch(/₦|NGN|naira/i);
   });
 
-  test("retail and food: fixed price, one photo", () => {
+  test("retail and food, other: fixed price, not negotiable; retail needs one photo", () => {
     const t = templateFor("retail_food");
-    expect(t.default_price_mode).toBe("fixed");
+    for (const { default_price_mode, default_negotiable } of [t, templateFor("other")]) {
+      expect([default_price_mode, default_negotiable]).toEqual(["fixed", false]);
+    }
     expect(t.photo_guidance.recommended_count).toBe(1);
   });
 
-  test("cars: asking price, 6 photos", () => {
+  test("cars: fixed and negotiable, 6 photos", () => {
     const t = templateFor("cars");
-    expect(t.default_price_mode).toBe("asking");
+    expect([t.default_price_mode, t.default_negotiable]).toEqual(["fixed", true]);
     expect(t.photo_guidance.recommended_count).toBe(6);
     expect(t.suggested_detail_labels).toEqual([
       "Year", "Make", "Model", "Mileage", "Transmission", "Fuel", "Condition", "Colour",
     ]);
   });
 
-  test("property: sale is asking, rent is per year or asking, 8 photos", () => {
+  test("property: sale is fixed, rent is per year, both negotiable, 8 photos", () => {
     const t = templateFor("property");
     expect(t.photo_guidance.recommended_count).toBe(8);
-    expect(t.listing_types?.map((l) => [l.id, l.default_price_mode, l.default_price_period, l.other_price_modes])).toEqual([
-      ["sale", "asking", null, []],
-      ["rent", "per_period", "year", ["asking"]],
+    expect([t.default_price_mode, t.default_negotiable]).toEqual(["fixed", true]);
+    expect(t.listing_types?.map((l) => [l.id, l.default_price_mode, l.default_price_period, l.default_negotiable])).toEqual([
+      ["sale", "fixed", null, true],
+      ["rent", "per_period", "year", true],
     ]);
   });
 
@@ -69,7 +72,9 @@ describe("parseTemplate rejects", () => {
   test.each<[string, unknown, RegExp]>([
     ["something that is not an object", null, /not an object/],
     ["an unknown id", { ...cars, id: "boats" }, /unknown id/],
-    ["an unknown price mode", { ...cars, default_price_mode: "haggle" }, /default_price_mode/],
+    ["the old asking mode", { ...cars, default_price_mode: "asking" }, /unknown default_price_mode/],
+    ["a missing default_negotiable", { ...cars, default_negotiable: undefined }, /default_negotiable/],
+    ["negotiable with on_request", { ...cars, default_price_mode: "on_request" }, /cannot be negotiable/],
     ["per_period without a period", { ...cars, default_price_mode: "per_period" }, /needs a default_price_period/],
     ["a period with another mode", { ...cars, default_price_period: "year" }, /default_price_period null/],
     ["11 recommended photos", { ...cars, photo_guidance: { recommended_count: 11, shots: ["Front"] } }, /recommended_count/],

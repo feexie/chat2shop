@@ -198,13 +198,11 @@ begin
     raise exception 'INDUSTRY CHECK FAILED 12: per_period without a period was accepted';
   exception when check_violation then null;
   end;
-  foreach t in array array['fixed', 'asking'] loop
-    begin
-      update public.products set price_mode = t, price_period = 'year' where id = prod_a;
-      raise exception 'INDUSTRY CHECK FAILED 12: % with a period was accepted', t;
-    exception when check_violation then null;
-    end;
-  end loop;
+  begin
+    update public.products set price_mode = 'fixed', price_period = 'year' where id = prod_a;
+    raise exception 'INDUSTRY CHECK FAILED 12: fixed with a period was accepted';
+  exception when check_violation then null;
+  end;
   begin
     update public.products set price_mode = 'on_request', price_kobo = null, price_period = 'year' where id = prod_a;
     raise exception 'INDUSTRY CHECK FAILED 12: on_request with a period was accepted';
@@ -216,18 +214,25 @@ begin
   exception when check_violation then null;
   end;
   update public.products set price_mode = 'per_period', price_period = 'year' where id = prod_a;
-  update public.products set price_mode = 'asking', price_period = null where id = prod_a;
+  begin
+    update public.products set price_mode = 'asking', price_period = null where id = prod_a;
+    raise exception 'INDUSTRY CHECK FAILED 12: unknown mode asking was accepted';
+  exception when check_violation then null;
+  end;
 
   -- 13. Only on_request may be without a price, and it must be.
-  foreach t in array array['fixed', 'asking'] loop
-    begin
-      update public.products set price_mode = t, price_kobo = null where id = prod_a;
-      raise exception 'INDUSTRY CHECK FAILED 13: % without a price was accepted', t;
-    exception when check_violation then null;
-    end;
-  end loop;
   begin
-    update public.products set price_mode = 'on_request' where id = prod_a;
+    update public.products set price_kobo = null where id = prod_a;
+    raise exception 'INDUSTRY CHECK FAILED 13: per_period without a price was accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.products set price_mode = 'fixed', price_period = null, price_kobo = null where id = prod_a;
+    raise exception 'INDUSTRY CHECK FAILED 13: fixed without a price was accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.products set price_mode = 'on_request', price_period = null where id = prod_a;
     raise exception 'INDUSTRY CHECK FAILED 13: on_request with a price was accepted';
   exception when check_violation then null;
   end;
@@ -236,37 +241,51 @@ begin
     raise exception 'INDUSTRY CHECK FAILED 13: a price of 0 was accepted';
   exception when check_violation then null;
   end;
-  update public.products set price_mode = 'on_request', price_kobo = null where id = prod_a;
 
-  -- 14. B still sees its own rows, unchanged.
+  -- 14. Negotiable is off by default, allowed with per_period and fixed, and
+  --     refused with on_request.
+  select count(*) into n from public.products where id = prod_a and price_mode = 'per_period' and not negotiable;
+  if n <> 1 then raise exception 'INDUSTRY CHECK FAILED 14: negotiable is on by default'; end if;
+  update public.products set negotiable = true where id = prod_a;
+  update public.products set price_mode = 'fixed', price_period = null where id = prod_a;
+  select count(*) into n from public.products where id = prod_a and price_mode = 'fixed' and negotiable;
+  if n <> 1 then raise exception 'INDUSTRY CHECK FAILED 14: a fixed price could not be negotiable'; end if;
+  begin
+    update public.products set price_mode = 'on_request', price_kobo = null where id = prod_a;
+    raise exception 'INDUSTRY CHECK FAILED 14: negotiable with on_request was accepted';
+  exception when check_violation then null;
+  end;
+  update public.products set price_mode = 'on_request', price_kobo = null, negotiable = false where id = prod_a;
+
+  -- 15. B still sees its own rows, unchanged.
   perform set_config('request.jwt.claims', json_build_object('sub', user_b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.product_photos where sort_order = 0;
-  if n <> 1 then raise exception 'INDUSTRY CHECK FAILED 14: B sees % photos, expected 1', n; end if;
+  if n <> 1 then raise exception 'INDUSTRY CHECK FAILED 15: B sees % photos, expected 1', n; end if;
   select count(*) into n from public.product_details where value = '82,000 km';
-  if n <> 1 then raise exception 'INDUSTRY CHECK FAILED 14: B sees % details, expected 1', n; end if;
+  if n <> 1 then raise exception 'INDUSTRY CHECK FAILED 15: B sees % details, expected 1', n; end if;
 
-  -- 15. Not signed in (anon key): no access at all.
+  -- 16. Not signed in (anon key): no access at all.
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   set local role anon;
   begin
     select count(*) into n from public.product_photos;
-    raise exception 'INDUSTRY CHECK FAILED 15: anonymous visitors can query photos';
+    raise exception 'INDUSTRY CHECK FAILED 16: anonymous visitors can query photos';
   exception when insufficient_privilege then null;
   end;
   begin
     select count(*) into n from public.product_details;
-    raise exception 'INDUSTRY CHECK FAILED 15: anonymous visitors can query details';
+    raise exception 'INDUSTRY CHECK FAILED 16: anonymous visitors can query details';
   exception when insufficient_privilege then null;
   end;
   reset role;
   perform set_config('request.jwt.claims', '', true);
 
-  -- 16. Deleting a product removes its photos and details. Then clean up:
+  -- 17. Deleting a product removes its photos and details. Then clean up:
   --     deleting the auth users cascades to all test rows.
   delete from public.products where id = prod_a;
   select (select count(*) from public.product_photos where product_id = prod_a)
        + (select count(*) from public.product_details where product_id = prod_a) into n;
-  if n <> 0 then raise exception 'INDUSTRY CHECK FAILED 16: % rows left after deleting the product', n; end if;
+  if n <> 0 then raise exception 'INDUSTRY CHECK FAILED 17: % rows left after deleting the product', n; end if;
   delete from auth.users where id in (user_a, user_b);
   select count(*) into n from public.product_details where vendor_id in (vendor_a, vendor_b);
   if n <> 0 then raise exception 'INDUSTRY CHECK FAILED: clean-up left % detail rows', n; end if;

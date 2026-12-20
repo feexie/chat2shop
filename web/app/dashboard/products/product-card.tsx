@@ -3,8 +3,9 @@
 import { useActionState, useState } from "react";
 import { FormMessage, SubmitButton, inputClass } from "@/components/form";
 import type { CatalogueProduct } from "@/lib/catalogue";
-import { NAIRA_SIGN, formatNaira, koboToNairaInput, parseNairaToKobo } from "@/lib/money";
+import { NAIRA_SIGN, koboToNairaInput, parseNairaToKobo } from "@/lib/money";
 import { publicPhotoUrl, thumbPathFor } from "@/lib/photos";
+import { priceLabel } from "@/lib/price";
 import { updatePriceAndStock, type QuickEditState } from "./actions";
 
 const smallButton =
@@ -20,6 +21,7 @@ export function ProductCard({ product, supabaseUrl }: { product: CatalogueProduc
   const [pricePreview, setPricePreview] = useState("");
 
   const dimmed = product.shown !== "active";
+  const hasPrice = product.priceKobo !== null;
   const priceId = `price-${product.id}`;
   const stockId = `stock-${product.id}`;
 
@@ -64,33 +66,38 @@ export function ProductCard({ product, supabaseUrl }: { product: CatalogueProduc
         {editing ? (
           <form action={action} className="mt-2 flex flex-col gap-2" noValidate>
             <input type="hidden" name="id" value={product.id} />
-            <label htmlFor={priceId} className="text-xs font-semibold">
-              Price
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">
-                {NAIRA_SIGN}
-              </span>
-              <input
-                id={priceId}
-                name="price"
-                inputMode="decimal"
-                defaultValue={state.values?.price ?? koboToNairaInput(product.priceKobo)}
-                onChange={(event) => {
-                  const kobo = parseNairaToKobo(event.target.value);
-                  setPricePreview(kobo && kobo > 0 ? formatNaira(kobo) : "");
-                }}
-                aria-invalid={state.errors?.price ? true : undefined}
-                aria-describedby={state.errors?.price ? `${priceId}-error` : undefined}
-                className={`${inputClass} py-2 pl-7`}
-              />
-            </div>
-            {state.errors?.price ? (
-              <p id={`${priceId}-error`} role="alert" className="text-xs text-red-700">
-                {state.errors.price}
-              </p>
-            ) : (
-              pricePreview && <p className="text-xs text-gray-500">Buyers see {pricePreview}</p>
+            {/* Price on request: no price field, so only the stock is saved. */}
+            {product.priceKobo !== null && (
+              <>
+                <label htmlFor={priceId} className="text-xs font-semibold">
+                  Price
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">
+                    {NAIRA_SIGN}
+                  </span>
+                  <input
+                    id={priceId}
+                    name="price"
+                    inputMode="decimal"
+                    defaultValue={state.values?.price ?? koboToNairaInput(product.priceKobo)}
+                    onChange={(event) => {
+                      const kobo = parseNairaToKobo(event.target.value);
+                      setPricePreview(kobo && kobo > 0 ? priceLabel(kobo, product.pricePeriod) : "");
+                    }}
+                    aria-invalid={state.errors?.price ? true : undefined}
+                    aria-describedby={state.errors?.price ? `${priceId}-error` : undefined}
+                    className={`${inputClass} py-2 pl-7`}
+                  />
+                </div>
+                {state.errors?.price ? (
+                  <p id={`${priceId}-error`} role="alert" className="text-xs text-red-700">
+                    {state.errors.price}
+                  </p>
+                ) : (
+                  pricePreview && <p className="text-xs text-gray-500">{product.pricePeriod ? "Shown as" : "Buyers see"} {pricePreview}</p>
+                )}
+              </>
             )}
             <label htmlFor={stockId} className="text-xs font-semibold">
               Stock
@@ -131,12 +138,15 @@ export function ProductCard({ product, supabaseUrl }: { product: CatalogueProduc
             <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
               {product.deal ? (
                 <>
-                  <span className="font-bold text-brand">{formatNaira(product.deal.priceKobo)}</span>
-                  <span className="text-sm text-gray-500 line-through">{formatNaira(product.priceKobo)}</span>
+                  <span className="font-bold text-brand">{priceLabel(product.deal.priceKobo, product.pricePeriod)}</span>
+                  <span className="text-sm text-gray-500 line-through">
+                    {priceLabel(product.priceKobo, product.pricePeriod)}
+                  </span>
                 </>
               ) : (
-                <span className="font-bold">{formatNaira(product.priceKobo)}</span>
+                <span className="font-bold">{priceLabel(product.priceKobo, product.pricePeriod)}</span>
               )}
+              {product.negotiable && <span className="text-xs text-gray-600">Negotiable</span>}
             </div>
             <p className={`text-sm ${product.stock === 0 ? "font-semibold text-red-700" : "text-gray-600"}`}>
               {product.stock === 0 ? "0 in stock" : `${product.stock} in stock`}
@@ -145,9 +155,9 @@ export function ProductCard({ product, supabaseUrl }: { product: CatalogueProduc
               type="button"
               className={`${smallButton} mt-auto w-full`}
               onClick={() => setEditing(true)}
-              aria-label={`Edit price and stock of ${product.name}`}
+              aria-label={`${hasPrice ? "Edit price and stock" : "Edit stock"} of ${product.name}`}
             >
-              Edit price & stock
+              {hasPrice ? "Edit price & stock" : "Edit stock"}
             </button>
           </>
         )}

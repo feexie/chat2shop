@@ -1,6 +1,7 @@
 // Catalogue rules shared by the server query, the page and the tests.
 // No server-only imports: safe in the browser too.
 
+import type { PricePeriod } from "@/lib/industry-templates";
 import { dealPriceKobo } from "@/lib/money";
 import type { ProductStatus } from "@/lib/validation/product";
 
@@ -67,12 +68,16 @@ export type CatalogueProduct = {
   name: string;
   categoryId: string;
   categoryName: string;
-  priceKobo: number;
+  /** Null only when the price is on request. Show it with priceLabel. */
+  priceKobo: number | null;
+  /** Set only for a price per night, month or year. */
+  pricePeriod: PricePeriod | null;
+  negotiable: boolean;
   stock: number;
   status: ProductStatus;
   shown: ShownStatus;
   photoPath: string | null;
-  /** Set only while a promo runs on the product's category. */
+  /** Set only while a promo runs on the category of a product with a price. */
   deal: { pct: number; priceKobo: number } | null;
 };
 
@@ -84,6 +89,9 @@ export function withDeal(
   return {
     ...product,
     shown: shownStatus(product.status, product.stock),
-    deal: pct ? { pct, priceKobo: dealPriceKobo(product.priceKobo, pct) } : null,
+    deal:
+      pct && product.priceKobo !== null
+        ? { pct, priceKobo: dealPriceKobo(product.priceKobo, pct) }
+        : null,
   };
 }

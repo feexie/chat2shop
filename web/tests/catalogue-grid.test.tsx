@@ -24,6 +24,8 @@ function product(overrides: Partial<CatalogueProduct> = {}): CatalogueProduct {
     categoryId: "c1",
     categoryName: "Ankara Sets",
     priceKobo: 2400000,
+    pricePeriod: null,
+    negotiable: false,
     stock: 3,
     status: "active",
     shown: "active",
@@ -63,6 +65,40 @@ describe("ProductCard", () => {
     expect(screen.getByText("−15%")).toBeDefined();
     expect(screen.getByText("₦20,400")).toBeDefined();
     expect(screen.getByText("₦24,000").className).toMatch(/line-through/);
+  });
+
+  test("a price per year shows its period, also on a deal and in quick edit", () => {
+    const rent = product({ priceKobo: 350000000, pricePeriod: "year" });
+    const { rerender } = render(<ProductCard product={rent} supabaseUrl={URL_BASE} />);
+    expect(screen.getByText("₦3,500,000 a year")).toBeDefined();
+    expect(screen.queryByText("Negotiable")).toBeNull();
+    rerender(
+      <ProductCard product={{ ...rent, deal: { pct: 10, priceKobo: 315000000 } }} supabaseUrl={URL_BASE} />,
+    );
+    expect(screen.getByText("₦3,150,000 a year")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Edit price and stock/ }));
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "4,000,000" } });
+    expect(screen.getByText("Shown as ₦4,000,000 a year")).toBeDefined();
+  });
+
+  test("a negotiable price is marked", () => {
+    render(<ProductCard product={product({ negotiable: true })} supabaseUrl={URL_BASE} />);
+    expect(screen.getByText("₦24,000")).toBeDefined();
+    expect(screen.getByText("Negotiable")).toBeDefined();
+  });
+
+  test("no price shows Price on request, and quick edit sends only the stock", async () => {
+    render(<ProductCard product={product({ priceKobo: null })} supabaseUrl={URL_BASE} />);
+    expect(screen.getByText("Price on request")).toBeDefined();
+    expect(document.body.textContent).not.toContain("₦");
+    fireEvent.click(screen.getByRole("button", { name: /Edit stock of Navy Ankara Midi/ }));
+    expect(screen.queryByLabelText("Price")).toBeNull();
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText("Stock").closest("form")!);
+    });
+    const sent = updatePriceAndStock.mock.calls[0][1];
+    expect(sent.has("price")).toBe(false);
+    expect(sent.get("stock")).toBe("3");
   });
 
   test("quick edit is pre-filled and sends price and stock", async () => {

@@ -14,7 +14,8 @@ export type QuickEditState = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Quick edit from the catalogue grid: price and stock only. Same rules as the
+// Quick edit from the catalogue grid: price and stock, or stock alone when the form
+// has no price field (price on request). Same rules as the
 // product form; the update runs through row-level security (products_own),
 // so a vendor can only change their own products.
 export async function updatePriceAndStock(
@@ -25,12 +26,12 @@ export async function updatePriceAndStock(
   const id = String(formData.get("id") ?? "");
   const values = { price: String(formData.get("price") ?? ""), stock: String(formData.get("stock") ?? "") };
 
-  const price = checkPrice(values.price);
+  const price = formData.has("price") ? checkPrice(values.price) : null;
   const stock = checkStock(values.stock);
   if (!UUID.test(id)) return { formError: "That product no longer exists. Refresh the page.", values };
-  if (!price.ok || !stock.ok) {
+  if ((price && !price.ok) || !stock.ok) {
     return {
-      errors: { price: price.ok ? undefined : price.error, stock: stock.ok ? undefined : stock.error },
+      errors: { price: price && !price.ok ? price.error : undefined, stock: stock.ok ? undefined : stock.error },
       values,
     };
   }
@@ -38,7 +39,7 @@ export async function updatePriceAndStock(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .update({ price_kobo: price.kobo, stock: stock.stock })
+    .update(price ? { price_kobo: price.kobo, stock: stock.stock } : { stock: stock.stock })
     .eq("id", id)
     .select("id");
   if (error) {

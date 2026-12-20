@@ -1,22 +1,23 @@
 {
   "id": "property",
   "label": "Property",
-  "default_price_mode": "asking",
+  "default_price_mode": "fixed",
   "default_price_period": null,
+  "default_negotiable": true,
   "listing_types": [
     {
       "id": "sale",
       "label": "For sale",
-      "default_price_mode": "asking",
+      "default_price_mode": "fixed",
       "default_price_period": null,
-      "other_price_modes": []
+      "default_negotiable": true
     },
     {
       "id": "rent",
       "label": "For rent",
       "default_price_mode": "per_period",
       "default_price_period": "year",
-      "other_price_modes": ["asking"]
+      "default_negotiable": true
     }
   ],
   "suggested_detail_labels": [
@@ -44,7 +45,7 @@
     "Mention extra charges only if the vendor entered them."
   ],
   "excel_columns": [
-    "name", "category", "price", "price_mode", "price_period", "stock", "description",
+    "name", "category", "price", "price_mode", "price_period", "negotiable", "stock", "description",
     "Listing type", "Bedrooms", "Bathrooms", "Toilets", "Gate", "Title document", "Location", "Extra charges",
     "photo_1", "photo_2", "photo_3", "photo_4", "photo_5",
     "photo_6", "photo_7", "photo_8", "photo_9", "photo_10"

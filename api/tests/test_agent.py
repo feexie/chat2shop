@@ -31,8 +31,10 @@ class Query:
     def __init__(self, db: "FakeDb", table: str):
         self.db, self.name, self.tests, self.values, self.max = db, table, [], None, None
         self.sort: tuple[str, bool] | None = None
+        self.columns: list[str] | None = None
 
     def select(self, columns):
+        self.columns = columns.split(",")
         return self
 
     def update(self, values):
@@ -76,7 +78,10 @@ class Query:
                 row.update(self.values)
         if self.sort:
             rows.sort(key=lambda r: r[self.sort[0]], reverse=self.sort[1])
-        return SimpleNamespace(data=[dict(r) for r in rows[: self.max]])
+        data = [dict(r) for r in rows[: self.max]]
+        if self.columns:  # only what was asked for, so a forgotten column fails
+            data = [{k: r[k] for k in self.columns if k in r} for r in data]
+        return SimpleNamespace(data=data)
 
 
 class FakeDb:
@@ -163,7 +168,7 @@ class FakeDb:
         return self.tables["messages"][-1]["id"]
 
 
-def product(name, price_kobo, stock=5, status="active", vendor_id=VENDOR):
+def product(name, price_kobo, stock=5, status="active", vendor_id=VENDOR, **price):
     return {
         "vendor_id": vendor_id,
         "name": name,
@@ -174,7 +179,10 @@ def product(name, price_kobo, stock=5, status="active", vendor_id=VENDOR):
         "stock": stock,
         "status": status,
         "category_id": "cat-1",
-    }
+        "price_mode": "fixed",
+        "price_period": None,
+        "negotiable": False,
+    } | price
 
 
 def answer(reply, products=(), handoff=False, language="english"):
@@ -342,6 +350,90 @@ def test_an_amount_the_model_wrote_is_never_sent(client, db, net):
     buyer_says(client, "How much?")
     assert db.sent[0]["body"] == f"Let me confirm the price for you. {ENGLISH_LINE}"
     assert db.conversation["handoff_reason"] == "unslotted_price"
+
+
+# --- Prices only the vendor can give (migration 007) ---
+
+VENDOR_PRICE_LINE = "The vendor will confirm the price for you."
+RENTAL = product("Wuse Flat", 350000000, price_mode="per_period", price_period="year", negotiable=True)
+ON_REQUEST = product("Wuse Flat", None, price_mode="on_request")
+
+
+@pytest.fixture(params=[RENTAL, ON_REQUEST], ids=["per_period", "on_request"])
+def flat(request, db):
+    """A flat, P3 in the catalogue, while a deal runs on its category."""
+    db.tables["products"].append(dict(request.param))
+    now = datetime.now(UTC)
+    db.tables["promos"] = [
+        {
+            "vendor_id": VENDOR,
+            "category_id": "cat-1",
+            "discount_pct": 10,
+            "starts_at": (now - timedelta(hours=1)).isoformat(),
+            "ends_at": (now + timedelta(hours=1)).isoformat(),
+        }
+    ]
+
+
+def test_the_model_never_sees_a_vendor_price(client, net, flat):
+    buyer_says(client, "Hi")
+    system = net.prompt[0]["content"]
+    entry = json.loads(system.split("CATALOGUE (JSON)\n")[1])[2]
+    assert (entry["ref"], entry["name"], entry["price"]) == ("P3", "Wuse Flat", None)
+    for amount in ("3,500,000", "3,150,000", "350000000"):
+        assert amount not in system
+
+
+@pytest.mark.parametrize("handoff", [True, False])  # handed over even if the model forgets
+def test_a_vendor_price_is_handed_over(client, db, net, flat, handoff):
+    net.answer = answer("Yes, the Wuse Flat is available.", ["P3"], handoff=handoff)
+    buyer_says(client, "How much is the flat in Wuse?")
+    assert db.sent[0]["body"] == f"Yes, the Wuse Flat is available. {VENDOR_PRICE_LINE} {ENGLISH_LINE}"
+    assert db.conversation["handoff_reason"] == "price_needs_vendor"
+    assert db.conversation["handoff_at"]
+
+
+@pytest.mark.parametrize(
+    ("language", "line"),
+    [
+        ("english", f"{VENDOR_PRICE_LINE} {ENGLISH_LINE}"),
+        ("pidgin", f"The vendor go confirm the price for you. {PIDGIN_LINE}"),
+    ],
+)
+def test_a_slot_for_a_vendor_price_is_never_filled(client, db, net, flat, language, line):
+    net.answer = answer("The flat is {{price:P3}}, jollof is {{price:P2}}.", ["P3", "P2"], language=language)
+    buyer_says(client, "Tell me about the flat")
+    assert db.sent[0]["body"] == line
+    assert db.conversation["handoff_reason"] == "price_needs_vendor"
+
+
+def test_an_amount_the_model_wrote_for_a_vendor_price_is_blocked(client, db, net, flat):
+    net.answer = answer("The flat is 3.5 million naira a year.", ["P3"])
+    buyer_says(client, "How much is the flat?")
+    assert db.sent[0]["body"] == f"Let me confirm the price for you. {ENGLISH_LINE}"
+    assert db.conversation["handoff_reason"] == "unslotted_price"
+
+
+def test_other_questions_about_a_vendor_priced_product_are_answered(client, db, net, flat):
+    net.answer = answer("Yes, the Wuse Flat is available.", ["P3"])
+    buyer_says(client, "Is the flat still available?")
+    assert db.sent[0]["body"] == "Yes, the Wuse Flat is available."
+    assert "handoff_at" not in db.conversation
+
+
+def test_fixed_products_beside_a_vendor_priced_one_keep_their_price(client, db, net):
+    db.tables["products"].append(dict(ON_REQUEST))
+    net.answer = answer("Jollof Rice is {{price:P2}}.", ["P2"])
+    buyer_says(client, "How much is jollof?")
+    assert db.sent[0]["body"] == "Jollof Rice is ₦18,000."
+
+
+def test_a_negotiable_fixed_price_is_quoted_as_stored(client, db, net):
+    db.tables["products"].append(product("Toyota Corolla", 850000000, negotiable=True))
+    net.answer = answer("The Corolla is {{price:P3}}.", ["P3"])
+    buyer_says(client, "How much is the Corolla?")
+    assert db.sent[0]["body"] == "The Corolla is ₦8,500,000."
+    assert "handoff_at" not in db.conversation
 
 
 # --- The model fails ---

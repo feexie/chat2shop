@@ -4,7 +4,11 @@
 -- Adds:
 --   vendors.industry: which template (web/lib/industry-templates/) the vendor
 --     uses. Existing vendors become 'other' until they choose.
---   products.price_mode and price_period: how the stored price is worded.
+--   products.price_mode and price_period: what the stored price means: one
+--     price, a price per night, month or year, or no price (on request).
+--   products.negotiable: the vendor is open to offers on the stored price. It
+--     is a separate mark, not a mode, so a rent can be per year and negotiable.
+--     Not allowed with on_request: there is no shown price to negotiate.
 --   product_photos: up to 10 photos per product, sort_order 0 is the main one.
 --   product_details: up to 20 label and value pairs per product.
 --   products.search now also covers the detail values.
@@ -52,17 +56,20 @@ comment on column public.vendors.industry is
 alter table public.products
   add column price_mode text not null default 'fixed'
     constraint products_price_mode_check
-      check (price_mode in ('fixed', 'asking', 'per_period', 'on_request')),
+      check (price_mode in ('fixed', 'per_period', 'on_request')),
   add column price_period text
     constraint products_price_period_check
       check (price_period in ('night', 'month', 'year')),
+  add column negotiable boolean not null default false,
   alter column price_kobo drop not null,
   -- A period exactly when the price is per period.
   add constraint products_price_period_matches_mode
     check ((price_mode = 'per_period') = (price_period is not null)),
   -- No price exactly when the price is on request.
   add constraint products_price_matches_mode
-    check ((price_mode = 'on_request') = (price_kobo is null));
+    check ((price_mode = 'on_request') = (price_kobo is null)),
+  add constraint products_negotiable_needs_price
+    check (not (negotiable and price_mode = 'on_request'));
 
 comment on column public.products.price_kobo is
   'Integer kobo. NULL only when price_mode = on_request.';

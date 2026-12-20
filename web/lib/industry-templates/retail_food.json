@@ -3,6 +3,7 @@
   "label": "Retail and food",
   "default_price_mode": "fixed",
   "default_price_period": null,
+  "default_negotiable": false,
   "suggested_detail_labels": ["Sizes", "Colours"],
   "photo_guidance": {
     "recommended_count": 1,

@@ -56,12 +56,15 @@ def find_money(text: str, products: Sequence[Product] = ()) -> bool:
 
 def compose(template: str, products: Sequence[Product]) -> str:
     """The final text for the buyer, or raises Blocked."""
-    by_ref = {p.ref: p for p in products}
-    if any(ref not in by_ref for ref in SLOT.findall(template)):
+    prices = {p.ref: p.price_text for p in products}
+    slots = SLOT.findall(template)
+    if any(ref not in prices for ref in slots):
         raise Blocked("unknown_product")
+    if any(prices[ref] is None for ref in slots):
+        raise Blocked("price_needs_vendor")
     bare = SLOT.sub(" ", template)
     if "{{" in bare or "}}" in bare:
         raise Blocked("bad_slot")
     if find_money(bare, products):
         raise Blocked("unslotted_price")
-    return SLOT.sub(lambda m: by_ref[m.group(1)].price_text, template).strip()
+    return SLOT.sub(lambda m: prices[m.group(1)], template).strip()

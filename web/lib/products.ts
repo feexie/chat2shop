@@ -8,6 +8,7 @@ import {
   type CatalogueProduct,
   type Promo,
 } from "@/lib/catalogue";
+import type { PricePeriod } from "@/lib/industry-templates";
 import type { ProductStatus } from "@/lib/validation/product";
 
 /** Enough for the pilot; paging comes when a vendor needs more. */
@@ -17,7 +18,9 @@ type Row = {
   id: string;
   name: string;
   category_id: string;
-  price_kobo: number;
+  price_kobo: number | null;
+  price_period: PricePeriod | null;
+  negotiable: boolean;
   stock: number;
   status: ProductStatus;
   photo_path: string | null;
@@ -38,7 +41,9 @@ export async function listCatalogue(
 
   let query = supabase
     .from("products")
-    .select("id, name, category_id, price_kobo, stock, status, photo_path, categories(name)")
+    .select(
+      "id, name, category_id, price_kobo, price_period, negotiable, stock, status, photo_path, categories(name)",
+    )
     .order("created_at", { ascending: false })
     .limit(CATALOGUE_LIMIT + 1);
 
@@ -72,6 +77,8 @@ export async function listCatalogue(
         categoryId: row.category_id,
         categoryName: row.categories?.name ?? "",
         priceKobo: row.price_kobo,
+        pricePeriod: row.price_period,
+        negotiable: row.negotiable,
         stock: row.stock,
         status: row.status,
         photoPath: row.photo_path,

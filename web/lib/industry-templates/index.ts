@@ -15,7 +15,7 @@ import retailFood from "./retail_food.json";
 export const INDUSTRIES = ["retail_food", "cars", "property", "other"] as const;
 export type Industry = (typeof INDUSTRIES)[number];
 
-export const PRICE_MODES = ["fixed", "asking", "per_period", "on_request"] as const;
+export const PRICE_MODES = ["fixed", "per_period", "on_request"] as const;
 export type PriceMode = (typeof PRICE_MODES)[number];
 
 export const PRICE_PERIODS = ["night", "month", "year"] as const;
@@ -36,21 +36,24 @@ export const LABELS_WITH_PRODUCT_COLUMN: Readonly<Partial<Record<string, "sizes"
 
 /** Excel headings with a fixed meaning. Any other heading is a detail label. */
 export const RESERVED_EXCEL_COLUMNS: readonly string[] = [
-  "name", "category", "price", "price_mode", "price_period", "stock", "description", "sizes", "colours",
+  "name", "category", "price", "price_mode", "price_period", "negotiable", "stock",
+  "description", "sizes", "colours",
   ...Array.from({ length: MAX_PRODUCT_PHOTOS }, (_, i) => `photo_${i + 1}`),
 ];
 
-/** default_price_period is set exactly when default_price_mode is per_period. */
+/**
+ * default_price_period is set exactly when default_price_mode is per_period,
+ * and default_negotiable is never true with on_request (as in the database).
+ */
 type PriceDefault = {
   default_price_mode: PriceMode;
   default_price_period: PricePeriod | null;
+  default_negotiable: boolean;
 };
 
 export type ListingType = PriceDefault & {
   id: string;
   label: string;
-  /** Other modes to offer first for this listing type, besides the default. */
-  other_price_modes: PriceMode[];
 };
 
 export type IndustryTemplate = PriceDefault & {
@@ -97,26 +100,24 @@ export function parseTemplate(raw: unknown): IndustryTemplate {
     const mode = source.default_price_mode;
     const period = source.default_price_period;
     if (!isOneOf(PRICE_MODES, mode)) return fail(`${what} has an unknown default_price_mode`);
+    const negotiable = source.default_negotiable;
+    if (typeof negotiable !== "boolean") return fail(`${what} must have default_negotiable true or false`);
+    if (negotiable && mode === "on_request") return fail(`${what} cannot be negotiable with no price`);
     if (mode === "per_period") {
       if (!isOneOf(PRICE_PERIODS, period)) return fail(`${what} needs a default_price_period`);
-      return { default_price_mode: mode, default_price_period: period };
+      return { default_price_mode: mode, default_price_period: period, default_negotiable: negotiable };
     }
     if (period !== null) return fail(`${what} must have default_price_period null`);
-    return { default_price_mode: mode, default_price_period: null };
+    return { default_price_mode: mode, default_price_period: null, default_negotiable: negotiable };
   };
 
   const listingType = (value: unknown): ListingType => {
     if (!isObject(value)) return fail("each listing type must be an object");
     const id = text(value.id, "listing type id");
-    const modes = value.other_price_modes;
-    if (!Array.isArray(modes) || !modes.every((mode) => isOneOf(PRICE_MODES, mode))) {
-      return fail(`listing type ${id} has an unknown price mode`);
-    }
     return {
       id,
       label: text(value.label, "listing type label"),
       ...priceDefault(value, `listing type ${id}`),
-      other_price_modes: modes,
     };
   };
 

@@ -7,6 +7,7 @@ import {
   withDeal,
 } from "../lib/catalogue";
 import { dealPriceKobo } from "../lib/money";
+import { priceLabel } from "../lib/price";
 import { checkPrice, checkStock } from "../lib/validation/product";
 
 const CAT = "c0000000-0000-4000-8000-000000000001";
@@ -78,6 +79,8 @@ describe("withDeal", () => {
     categoryId: CAT,
     categoryName: "Gowns",
     priceKobo: 1234500,
+    pricePeriod: null,
+    negotiable: false,
     stock: 2,
     status: "active" as const,
     photoPath: null,
@@ -87,12 +90,24 @@ describe("withDeal", () => {
     expect(product.deal).toEqual({ pct: 10, priceKobo: dealPriceKobo(1234500, 10) });
     expect(product.deal?.priceKobo).toBe(1110000);
   });
+  test("no price, no deal, even while a promo runs", () => {
+    expect(withDeal({ ...base, priceKobo: null }, new Map([[CAT, 10]])).deal).toBeNull();
+  });
   test("no promo, no deal", () => {
     expect(withDeal(base, new Map([[CAT2, 10]])).deal).toBeNull();
   });
   test("stock 0 shows as sold out", () => {
     expect(withDeal({ ...base, stock: 0 }, new Map()).shown).toBe("sold_out");
   });
+});
+
+test.each([
+  [2400000, null, "₦24,000"],
+  [350000000, "year", "₦3,500,000 a year"],
+  [4500000, "night", "₦45,000 a night"],
+  [null, null, "Price on request"],
+] as const)("priceLabel(%j, %j) -> %s", (kobo, period, expected) => {
+  expect(priceLabel(kobo, period)).toBe(expected);
 });
 
 describe("quick edit rules", () => {

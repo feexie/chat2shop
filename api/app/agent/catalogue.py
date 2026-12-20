@@ -22,15 +22,22 @@ class Product:
     ref: str  # short id used in the prompt and in slots: P1, P2, ...
     name: str
     description: str | None
-    price_kobo: int
+    price_kobo: int | None  # None only for on_request; use price_text for buyers
     available: bool
     sizes: tuple[str, ...] = ()
     colours: tuple[str, ...] = ()
     discount_pct: int = 0
+    price_mode: str = "fixed"
 
     @property
-    def price_text(self) -> str:
-        """The price a buyer pays now; a running deal also shows the normal price."""
+    def price_text(self) -> str | None:
+        """The price a buyer pays now; a running deal also shows the normal price.
+
+        None when only the vendor may give the price: any mode but fixed (the
+        wording for the others is task X-03), or no stored price.
+        """
+        if self.price_mode != "fixed" or self.price_kobo is None:
+            return None
         normal = format_naira(self.price_kobo)
         if not self.discount_pct:
             return normal
@@ -42,7 +49,7 @@ def load_catalogue(db: Client, vendor_id: str, now: datetime) -> list[Product]:
     """Products buyers may hear about: active and sold out, never hidden ones."""
     rows = (
         db.table("products")
-        .select("name,description,price_kobo,sizes,colours,stock,status,category_id")
+        .select("name,description,price_kobo,price_mode,sizes,colours,stock,status,category_id")
         .eq("vendor_id", vendor_id)
         .in_("status", ["active", "sold_out"])
         .order("name")
@@ -73,6 +80,7 @@ def load_catalogue(db: Client, vendor_id: str, now: datetime) -> list[Product]:
             sizes=tuple(row.get("sizes") or ()),
             colours=tuple(row.get("colours") or ()),
             discount_pct=discounts.get(row.get("category_id"), 0),
+            price_mode=row["price_mode"],
         )
         for i, row in enumerate(rows, start=1)
     ]

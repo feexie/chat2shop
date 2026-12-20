@@ -56,7 +56,7 @@ Then run each later migration (`002_…`, `003_…`) the same way, in number ord
 - Check: paste all of `supabase/tests/auto_reply_check.sql`, click **Run** (confirm the destructive-operation warning). The result is one row: `All auto-reply checks passed`.
 - Auto-reply is off for every vendor. For the demo, run `supabase/demo_auto_reply_on.sql`: the result lists the vendors, with `true` only for Calabar Kitchen.
 
-**1f. Migration 007 (industry, price modes, photos, details).** Paste all of `supabase/migrations/007_industry_photos_details.sql`, click **Run** (confirm the destructive-operation warning if shown).
+**1f. Migration 007 (industry, price modes, negotiable mark, photos, details).** Run it before you push the code that reads the new columns, or the catalogue and the auto-reply stop working until it is run. Paste all of `supabase/migrations/007_industry_photos_details.sql`, click **Run** (confirm the destructive-operation warning if shown).
 - Expected: "Success. No rows returned".
 - Check: paste all of `supabase/tests/industry_photos_details_check.sql`, click **Run** (confirm the warning). The result is one row: `All industry, photo and detail checks passed`. Then re-run `tests/rls_check.sql`.
 - A second run fails with `column "industry" of relation "vendors" already exists`, which is harmless; the file runs in one transaction, so nothing changes.
@@ -90,7 +90,7 @@ It also checks that B still sees its own data (14) and that someone not signed i
 - Only `api/` can change an order, so only the payment webhook can set `paid`. A paid order must have `paid_at` and `gateway_reference`.
 - Composite foreign keys stop one vendor's row from pointing at another vendor's category, product, buyer or conversation.
 - A product has at most 10 photos and 20 details. Vendors can read and write only their own.
-- A product has no price only when its price mode is `on_request`, and a period only when it is `per_period`.
+- A product has no price only when its price mode is `on_request`, and a period only when it is `per_period`. It can be marked negotiable unless it is `on_request`.
 - A category with products cannot be deleted.
 - Promos for one category cannot overlap in time, and the discount is 1 to 90%.
 - WhatsApp numbers are stored as `234` followed by 10 digits, e.g. `2348012345678`.

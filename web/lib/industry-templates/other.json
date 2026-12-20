@@ -3,6 +3,7 @@
   "label": "Something else",
   "default_price_mode": "fixed",
   "default_price_period": null,
+  "default_negotiable": false,
   "suggested_detail_labels": ["Brand", "Condition"],
   "photo_guidance": {
     "recommended_count": 1,

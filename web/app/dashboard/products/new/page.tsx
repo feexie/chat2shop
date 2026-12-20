@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireVendor } from "@/lib/auth";
 import { listCategories } from "@/lib/categories";
-import { formatNaira } from "@/lib/money";
+import type { PricePeriod } from "@/lib/industry-templates";
 import { publicPhotoUrl, thumbPathFor } from "@/lib/photos";
+import { priceLabel } from "@/lib/price";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { ProductForm } from "./product-form";
@@ -65,7 +66,14 @@ async function NewProduct({
   );
 }
 
-type Saved = { name: string; price_kobo: number; stock: number; photo_path: string | null };
+type Saved = {
+  name: string;
+  price_kobo: number | null;
+  price_period: PricePeriod | null;
+  negotiable: boolean;
+  stock: number;
+  photo_path: string | null;
+};
 
 // The product just saved, read back through row-level security.
 async function loadSaved(id: string): Promise<Saved | null> {
@@ -73,7 +81,7 @@ async function loadSaved(id: string): Promise<Saved | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("products")
-    .select("name, price_kobo, stock, photo_path")
+    .select("name, price_kobo, price_period, negotiable, stock, photo_path")
     .eq("id", id)
     .maybeSingle();
   return data;
@@ -100,7 +108,8 @@ function SavedCard({ product }: { product: Saved }) {
         <p className="font-semibold text-accent">Saved</p>
         <p className="truncate font-semibold">{product.name}</p>
         <p className="text-sm text-gray-700">
-          {formatNaira(product.price_kobo)} · {product.stock} in stock
+          {priceLabel(product.price_kobo, product.price_period)}
+          {product.negotiable && " · Negotiable"} · {product.stock} in stock
         </p>
         <Link href="/dashboard/products" className="text-sm font-semibold text-brand hover:text-brand-dark">
           See all products

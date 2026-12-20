@@ -23,7 +23,14 @@ from supabase import Client
 from app.agent.catalogue import load_catalogue
 from app.agent.guard import Blocked, compose
 from app.agent.llm import LlmError, complete_json
-from app.agent.prompts import CONFIRM_PRICE, FOLLOW_UP, guess_language, system_prompt
+from app.agent.prompts import (
+    CONFIRM_PRICE,
+    FOLLOW_UP,
+    PRICE_QUESTION,
+    VENDOR_PRICE,
+    guess_language,
+    system_prompt,
+)
 from app.channels.send import Text, load_target, send_to_conversation, window_open
 from app.config import Settings
 
@@ -197,8 +204,18 @@ def _draft(
         reply = compose(template, products)
     except Blocked as blocked:
         logger.warning("agent_reply_blocked", extra={"fields": {"reason": blocked.code}})
-        before = CONFIRM_PRICE[language] if blocked.code in ("unslotted_price", "bad_slot") else ""
+        before = ""
+        if blocked.code == "price_needs_vendor":
+            before = VENDOR_PRICE[language]
+        elif blocked.code in ("unslotted_price", "bad_slot"):
+            before = CONFIRM_PRICE[language]
         return _follow_up(business, language, blocked.code, before)
+    # Decided in code as well, in case the model does not ask for the hand-over.
+    if PRICE_QUESTION.search(incoming.text) and any(
+        p.ref in named and p.price_text is None for p in products
+    ):
+        before = f"{reply} {VENDOR_PRICE[language]}".strip()
+        return _follow_up(business, language, "price_needs_vendor", before)
     if handoff or not reply:
         return _follow_up(business, language, "agent_unsure", reply)
     return Draft(reply)
