@@ -51,7 +51,7 @@ There is nothing to run on Supabase. Run `git push` and wait until the Vercel pr
 - Saving, the ZIP of photos and updating existing products are X-02b. A product you already have is always skipped for now.
 - A broken Excel formula (such as `#DIV/0!`) is read as an empty cell; the library gives no way to tell. In a needed column that is still an error. In an optional column it passes without a note.
 - Excel's plain "CSV" format turns ₦ into "?", so that price is an error. `.xlsx` and "CSV UTF-8" are fine.
-- X-01 is still waiting for your phone test and is not ticked.
+- X-01 is ticked; its four open phone checks are in `docs/ROADMAP.md` under "X-01 open checks" and in Gate 1b.
 
 ## Decisions needed
 1. **Photos:** the product form needs a photo for a new product. Should import allow products without one? The preview allows it and shows "No photos".

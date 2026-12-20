@@ -65,13 +65,23 @@ Why: vendors sell very different things. A pharmacy needs one photo and a fixed 
 
 Order note: the live test of A-07 and A-09 come first (see Phase 2). X-01 can run in parallel with them. **D-10a (custom sign-in email) must be done before real vendors outside the Supabase organisation can sign up.**
 
-- [ ] **X-01 Industry templates, price modes, photos and details.**
+- [x] **X-01 Industry templates, price modes, photos and details.**
+  - Note: Built and live. Phone test passed for: property per-year rent with negotiable and photos, on-request price, car with 6 photos and 8 details, industry picker, and saving an old fixed-price product. DB check clean: 0 null prices, 0 main-photo mismatches. Not yet phone-tested: fixed-price car with Negotiable mark, edit main photo and remove a photo, Take a photo on camera, Promos page with non-fixed products.
   - Migration: `vendors.industry` (retail_food, cars, property, other); `products.price_mode` (`fixed`, `per_period`, `on_request`) with `price_period` (night, month, year) for `per_period`, and `products.negotiable` (not with `on_request`); new table `product_photos` (product_id, vendor_id, path, sort_order, max 10 per product, first is the main photo); new table `product_details` (product_id, vendor_id, label, value, sort_order). RLS: a vendor sees and writes only their own rows.
   - Templates in `web/lib/industry-templates/*.json`: default price mode, suggested detail labels, photo guidance, AI rules, Excel column list. Launch with **retail_food, cars, property (sale and rent), other**. Pharmacy waits until the health-advice rules are decided.
   - Dashboard: onboarding step to choose an industry; product form shows the template's detail fields and accepts several photos (resize to 1600 px, 5 MB cap, as D-06); price mode selector with the template default.
   - Accept: migration and RLS tests pass (vendor A cannot read vendor B's photos or details); a car product can hold 6 photos and 5 details; a retail product still works with one photo and no details; price stays integer kobo; all money output uses the shared helpers.
   - Status (20 Dec 2026): **built, not ticked: migration 008 is live and its checks passed; waiting for Yusuf to confirm on the live dashboard.** X-01a: migration 007 (live since 20 Dec 2026, checks passed), the four templates, safe reading of the price modes; the agent quotes only `fixed` prices. X-01b: industry choice in onboarding and Settings; product form (new and edit) driven by the template, with price mode, period, negotiable mark, details and up to 10 photos (reorder, delete, main photo); product page with all photos and details; "+N photos" in the catalogue; promos lower only `fixed` prices. A product, its photos and its details are saved together by `save_product()` (migration `008_save_product.sql`), so `products.photo_path` always equals the main photo.
   - Remaining: Yusuf's phone test of the product form, catalogue and promos. Later, in their own tasks: Excel import (X-02), the agent's wording, details and photos (X-03), the preview gate (X-04).
+
+#### X-01 open checks
+
+On a phone, on the live dashboard:
+
+- [ ] Fixed-price car with the Negotiable mark
+- [ ] Edit the main photo and remove a photo
+- [ ] Take a photo on the camera
+- [ ] Promos page with non-fixed products
 
 - [ ] **X-02 Excel import with industry templates.**
   - Download a template `.xlsx` per industry with the right columns (`name, category, price, price_mode, stock, description, sizes, colours, photo_1 to photo_10`, plus `price_period` and `negotiable` where the template has them; any extra column becomes a detail with its heading as the label).
@@ -91,6 +101,13 @@ Order note: the live test of A-07 and A-09 come first (see Phase 2). X-01 can ru
   - Accept: auto mode stays off until the preview is confirmed; draft is still the default.
 
 **Gate 1b:** Yusuf onboards one real vendor in each of two industries using only the onboarding flow and the Excel template (no help from a developer).
+
+Gate 1b acceptance also needs the X-01 open checks to pass on a phone:
+
+- [ ] Fixed-price car with the Negotiable mark
+- [ ] Edit the main photo and remove a photo
+- [ ] Take a photo on the camera
+- [ ] Promos page with non-fixed products
 
 ## Phase 2: Agent and channels
 
