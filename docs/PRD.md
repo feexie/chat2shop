@@ -98,6 +98,15 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 - Post performance: reach, engagement, DMs started, orders and verified revenue per post (attribute chats to a post by a keyword or link in the caption).
 - Weekly insight: which products, posting times and buyer languages bring sales.
 
+### 5.9 Vendor onboarding by industry (Phase 1b)
+
+- At onboarding the vendor picks an industry: retail and food, cars, property, or other. The choice loads a template: default price mode, suggested detail fields, photo guidance, AI rules and an Excel template.
+- Price modes: `fixed`, `asking` (cars, property for sale), `per_period` (rentals, short-lets, always showing the period) and `on_request`. The AI never types a price; the wording around the stored price comes from the mode. With `asking` it never negotiates.
+- A product can have several photos (main photo first, up to 10) and structured details (label and value, such as Bedrooms: 3 or Mileage: 82,000 km), plus a free description. The AI answers only from the description and details.
+- The AI shows the main photo first and sends more photos only when asked.
+- Vendors can import products from Excel with a preview and a confirm step; nothing is saved until confirmed.
+- For cars and property the AI makes no claim about ownership, title or accident history unless the vendor entered it, and hands viewings and inspections to the vendor.
+
 ## 6. Non-functional requirements
 
 - Reply time: median under 1 minute from buyer message to agent reply.
@@ -109,7 +118,8 @@ A vendor will let an AI agent sell for them on WhatsApp, Instagram and Facebook,
 
 ## 7. Out of scope for the MVP
 
-- Delivery booking and rider tracking.
+- Delivery booking and rider tracking (planned after the pilot, roadmap B-03).
+- Buyer search across vendors (planned after the pilot, roadmap B-02).
 - More than one payment gateway (Moniepoint and Paystack come after the pilot).
 - Campaigns by voice note. (Post scheduling and insights move to Phase 5, see 5.8.)
 - Replying to post comments.

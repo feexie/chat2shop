@@ -59,6 +59,35 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 **Gate 1:** Yusuf adds 10 real products and sets a Friday deal on the live dashboard. *Passed 13 Dec 2026 (Yusuf confirmed).*
 
+## Phase 1b: Vendor onboarding by industry (added 20 Dec 2026)
+
+Why: vendors sell very different things. A pharmacy needs one photo and a fixed price; a car dealer or estate agent needs many photos, structured details and an asking price. Onboarding picks an industry template so each vendor gets the right fields, price wording and AI rules. Build the templates as data (one JSON file per industry), so adding an industry is a content change.
+
+Order note: the live test of A-07 and A-09 come first (see Phase 2). X-01 can run in parallel with them. **D-10a (custom sign-in email) must be done before real vendors outside the Supabase organisation can sign up.**
+
+- [ ] **X-01 Industry templates, price modes, photos and details.**
+  - Migration: `vendors.industry` (retail_food, cars, property, other); `products.price_mode` (`fixed`, `asking`, `per_period`, `on_request`) with `price_period` (night, month, year) for `per_period`; new table `product_photos` (product_id, vendor_id, path, sort_order, max 10 per product, first is the main photo); new table `product_details` (product_id, vendor_id, label, value, sort_order). RLS: a vendor sees and writes only their own rows.
+  - Templates in `web/lib/industry-templates/*.json`: default price mode, suggested detail labels, photo guidance, AI rules, Excel column list. Launch with **retail_food, cars, property (sale and rent), other**. Pharmacy waits until the health-advice rules are decided.
+  - Dashboard: onboarding step to choose an industry; product form shows the template's detail fields and accepts several photos (resize to 1600 px, 5 MB cap, as D-06); price mode selector with the template default.
+  - Accept: migration and RLS tests pass (vendor A cannot read vendor B's photos or details); a car product can hold 6 photos and 5 details; a retail product still works with one photo and no details; price stays integer kobo; all money output uses the shared helpers.
+
+- [ ] **X-02 Excel import with industry templates.**
+  - Download a template `.xlsx` per industry with the right columns (`name, category, price, price_mode, stock, description, sizes, colours, photo_1 to photo_10`; any extra column becomes a detail with its heading as the label).
+  - Upload `.xlsx` or `.csv`, optionally with a ZIP of photos; rows name their photos by filename. Do not accept pasted share links (Google Drive and similar pages are not image files). Direct image links to the vendor's own images may be added later, with a size and type check.
+  - A preview shows what will be created, with row-level errors (missing price, unknown category, photo not found). **Nothing is saved until the vendor confirms.**
+  - Accept: a 50-row file imports with a preview and a clear error list; a bad row does not block good rows; re-uploading the same file does not duplicate products; categories are created or matched; photos from the ZIP are resized and stored.
+
+- [ ] **X-03 Agent uses price modes, details and photos.** (after A-06 and A-07 are live-tested)
+  - The composer words prices by mode from the slot: fixed "₦X"; asking "Asking price ₦X, the vendor will confirm"; per_period "₦X a year"; on_request hands off. The AI never types a number and never negotiates.
+  - The AI answers from the description and `product_details` only. For cars and property it never states ownership, title status or accident history unless the vendor entered it, and viewing or inspection requests go to `handoff_to_vendor`.
+  - The AI sends the main photo with the answer and sends more photos only on request, one message per photo, up to 5 per request (the WhatsApp API sends no albums).
+  - Accept: tests for each price mode and for the guard on all four; cases in `api/tests/agent_cases.yaml` for a car, a rental and a retail item; 100% pass on "no unslotted price".
+
+- [ ] **X-04 Onboarding preview gate.** Before auto-reply can be turned on, the vendor sees a sample reply built from their own first product and confirms the sector rules.
+  - Accept: auto mode stays off until the preview is confirmed; draft is still the default.
+
+**Gate 1b:** Yusuf onboards one real vendor in each of two industries using only the onboarding flow and the Excel template (no help from a developer).
+
 ## Phase 2: Agent and channels
 
 - [x] **A-01 API service.** FastAPI in `api/` with `/health`, settings from env, Supabase client (service role), structured logging, pytest set up. Deployed to Vercel (free) as a separate project with Root Directory `api`; Render steps kept as an alternative.
@@ -171,3 +200,13 @@ Target dates (part-time, holiday break 22 Dec to 3 Jan):
 
 - [ ] **G-04 Post performance and insight.** Reach, engagement, DMs started, orders and verified revenue per post (keyword attribution); weekly "what sells" summary including buyer languages.
   - Accept: numbers match a manual count on test data.
+
+## Phase 6: After the pilot (prototype features, added 20 Dec 2026)
+
+These are shown in the prototype (https://feexie.github.io/chat2shop/tour.html) and built only after Gate 4. Order is a proposal; Yusuf confirms.
+
+- [ ] **B-01 Voice notes and accessible shopping.** A-05 first, then: options read aloud in a fixed order, read-back before any payment or booking, codes spoken digit by digit and repeatable. No accessibility claim until blind and low-vision shoppers in Abuja have tested it.
+- [ ] **B-02 Buyer search across vendors.** Needs enough vendors with live catalogues to return real results. Results show only vendors who have confirmed stock; the buyer is then connected to that vendor's own assistant.
+- [ ] **B-03 Delivery adapters.** Buyer books the rider and agrees the fee; vendor hands over the parcel against a pickup code; buyer pays the rider on delivery. First check each courier's booking API for pay on delivery and for city coverage (Kwik, Chowdeck Relay, GIG Logistics; Abuja first). The delivery commission is a plan, not an agreement.
+- [ ] **B-04 Co-pilot and Hausa** (A-13, A-14) and **growth** (G-01 to G-04) once vendors are active.
+

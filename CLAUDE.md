@@ -46,7 +46,7 @@ After you finish each task, and before you end your turn:
 - **Free tiers first.** Do not add a paid service or plan without asking Yusuf.
 - **Check external APIs against official docs** (WhatsApp Cloud API, Instagram Messaging, Messenger Platform, OPay, Groq, Supabase). Do not guess endpoints or payload shapes. Put the doc URL in a comment above each integration.
 - **Personal data (Nigeria Data Protection Act 2023):** store only what a feature needs, never log full message contents or phone numbers to third-party logging, and respect each vendor's data separation (row-level security).
-- **Do not modify the static prototype** at the repo root (`index.html`, `dashboard.html`, `chat.html`, `vendor.html`). It is served by GitHub Pages for the ideathon. The real app lives in `web/` and `api/`.
+- **The static prototype** at the repo root (`index.html`, `tour.html`, `find.html`, `chat.html`, `dashboard.html`, `vendor.html`, `delivery.html`, `accessibility.html`, `copilot.html`, `posts.html`) is the public product tour, served by GitHub Pages. It is the design reference for the real app in `web/` and `api/`. Keep its labels honest: Working today, Next up or Later, and only the vendor survey facts that are true (Abuja only, 10 vendors). Edit it only when asked.
 
 ## Environment
 
