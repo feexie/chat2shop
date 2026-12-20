@@ -12,12 +12,14 @@ supabase/
   migrations/006_auto_reply.sql       # vendors.auto_reply, reply claims, hand-off mark
   migrations/007_industry_photos_details.sql  # vendors.industry, price modes, product_photos, product_details
   migrations/008_save_product.sql     # save_product(): a product, its photos and details saved together
+  migrations/009_import_products.sql  # import_products(): up to 10 products from the Excel import, all or none
   seed.sql                  # demo vendor "Amaka Couture": 3 categories, 8 products, 5 buyers, 8 orders
   tests/rls_check.sql       # proves one vendor cannot see or change another vendor's rows
   tests/ingest_check.sql    # proves incoming messages are stored once, for the right vendor (after 004)
   tests/send_check.sql      # proves sends are recorded for the right vendor and only sent ones are counted (after 005)
   tests/industry_photos_details_check.sql  # proves price modes, photo and detail limits, and vendor separation (after 007)
   tests/save_product_check.sql  # proves a product, its photos and details are saved together, for its own vendor only (after 008)
+  tests/import_products_check.sql  # proves imports create categories, skip existing products and stay with their own vendor (after 009)
   tests/catalogue_load_add.sql / catalogue_load_remove.sql  # 50 test products in your shop, and removing them
   tests/demo_orders_add.sql / demo_orders_remove.sql        # 8 demo orders in your shop, and removing them
 ```
@@ -67,6 +69,11 @@ Then run each later migration (`002_…`, `003_…`) the same way, in number ord
 - Expected: "Success. No rows returned".
 - Check: paste all of `supabase/tests/save_product_check.sql`, click **Run** (confirm the warning). The result is one row: `All save product checks passed`.
 - A second run fails with `function "save_product" already exists with same argument types`, which is harmless; the file runs in one transaction, so nothing changes.
+
+**1h. Migration 009 (saving products from the Excel import).** Run it before you push the import code that calls it, or "Save products" fails until it is run. Needs 008. Paste all of `supabase/migrations/009_import_products.sql`, click **Run**.
+- Expected: "Success. No rows returned".
+- Check: paste all of `supabase/tests/import_products_check.sql`, click **Run** (confirm the warning). The result is one row: `All import product checks passed`.
+- A second run is harmless: it only replaces the same function.
 
 **2. Load the demo data (optional, safe to repeat).**
 1. **+ New query**, paste all of `supabase/seed.sql`, click **Run**.

@@ -9,9 +9,9 @@ import { PHOTO_JPEG_QUALITY, fitWithin } from "@/lib/photos";
  */
 export async function resizeToJpeg(file: Blob, max: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const canvas = document.createElement("canvas");
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height, max);
-    const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
@@ -29,5 +29,7 @@ export async function resizeToJpeg(file: Blob, max: number): Promise<Blob> {
     );
   } finally {
     bitmap.close();
+    // Free the pixels now: browsers clear old canvases late, and iPhones limit their total.
+    canvas.width = canvas.height = 0;
   }
 }

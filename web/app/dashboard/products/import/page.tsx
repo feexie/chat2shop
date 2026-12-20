@@ -23,13 +23,14 @@ export default function ImportProductsPage() {
   );
 }
 
-// The only database access of the import preview: the vendor's own category
-// and product names, read through row-level security.
+// The preview needs the vendor's own category and product names, read through
+// row-level security. Saving is in save-batch.ts.
 async function ImportProducts() {
   const vendor = await requireVendor();
   const [categories, products] = await Promise.all([listCategories(), listProductKeys()]);
   return (
     <ImportFile
+      vendorId={vendor.id}
       industry={vendor.industry}
       industryLabel={templateFor(vendor.industry).label}
       existing={{ categories: categories.map(({ name }) => name), products }}

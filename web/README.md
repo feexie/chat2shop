@@ -98,13 +98,15 @@ React resets a form after its action runs, and the reset puts each `<select>` (a
 - Keep the counter in the action state, not a separate `useState`. A separate setter fires early, with the old values.
 - See `settings-form.tsx`, `promo-forms.tsx` and `product-form.tsx`. Each has a test that a failed save keeps the chosen values.
 
-## Excel import (X-02a: preview only)
+## Excel import (X-02a and X-02b)
 
-`/dashboard/products/import` makes a template file and previews a filled one. Everything happens in the browser; the page only reads the vendor's category and product names.
+`/dashboard/products/import` makes a template file, previews a filled one, and saves new products. Files are read in the browser; nothing is sent before the vendor taps Save.
 
 - `lib/import/columns.ts`: columns, limits, example rows and instructions. `template-file.ts` turns them into an `.xlsx`.
 - `lib/import/read-file.ts` (with `csv.ts`): file to cells. `preview.ts`: cells to checked rows. Product rules come from `validateProduct`, so they are the product form's own.
 - `lib/import/preview-file.ts` runs both in a web worker (`import.worker.ts`). On the page's own thread, a 200-row file froze a slow phone for over a second.
+- `lib/import/photo-zip.ts` reads the ZIP (`unzipit`, MIT), one photo at a time. `match-photos.ts` matches its names to the rows.
+- `lib/import/save-import.ts` is the order of work: a product's photos first, then its batch of 10. Photos are shrunk and named by the product form's `preparePhoto`. `import/save-batch.ts` (server action) checks every product again and calls `import_products` (migration 009).
 - Libraries: `read-excel-file` and `write-excel-file` (MIT), loaded only when a file is read or made.
 - `tests/fixtures/import/`: made-up files. The `.xlsx` ones were saved by Microsoft Excel from the templates.
 

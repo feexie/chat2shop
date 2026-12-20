@@ -33,16 +33,23 @@ export function detailLabels(template: IndustryTemplate): string[] {
 }
 
 /**
- * Every heading of the downloaded file, in order. Not the template's
- * excel_columns: the product form uses those to decide what to show, while
- * the file has the same core columns for every industry.
+ * Every heading of the downloaded file, in order. Sizes and colours only where
+ * the template has them (excel_columns), as in the product form; the other
+ * core columns are the same for every industry.
  */
 export function importColumns(template: IndustryTemplate): string[] {
   return [
-    ...CORE_COLUMNS,
+    ...CORE_COLUMNS.filter(
+      (column) => (column !== "sizes" && column !== "colours") || template.excel_columns.includes(column),
+    ),
     ...detailLabels(template),
     ...Array.from({ length: MAX_PRODUCT_PHOTOS }, (_, i) => `photo_${i + 1}`),
   ];
+}
+
+/** Cars and property are usually single items, so an empty stock cell means 1. Others must say. */
+export function defaultStock(template: IndustryTemplate): number | null {
+  return template.id === "cars" || template.id === "property" ? 1 : null;
 }
 
 export type Heading =
@@ -146,25 +153,31 @@ export function productsSheet(template: IndustryTemplate): (string | number | nu
 
 /** The Instructions sheet: a step or column name, then what to do or write. */
 export function instructionsSheet(template: IndustryTemplate): [string, string][] {
+  const stock = defaultStock(template);
   const rows: [string, string][] = [
     ["How to fill this file", ""],
     ["1", `Use the "${PRODUCTS_SHEET}" sheet. Write one product on each row, under the headings.`],
     ["2", `Rows that start with "${EXAMPLE_PREFIX.trim()}" are examples. They are never imported, so you can delete them or leave them.`],
     ["3", `One file can hold up to ${IMPORT_MAX_ROWS} products and be up to 5 MB.`],
-    ["4", "Save the file, then upload it on the Import page. You see a preview first."],
+    ["4", "Save the file, then choose it on the Import page. You see a preview first."],
+    ["5", "Put all your photos in one ZIP file (up to 50 MB) and choose it on the same page."],
     ["Column", "What to write"],
     ["name", "Needed. The product name, up to 80 characters."],
     ["category", "Needed. A category you already have, or a new one."],
     ["price", `Needed, unless price_mode is on_request (then leave it empty). Examples: 15000, 15,000, ${formatNaira(1_500_000)}, 15k or 1.5m.`],
     ["price_mode", "fixed = one price. per_period = a price per night, month or year. on_request = no price, buyers ask you. If you leave it empty, we use the usual one for your shop. Check it in the preview."],
     ["price_period", "Only for per_period: night, month or year. Leave it empty for the others."],
-    ["negotiable", "yes if you are open to offers, or no. Empty means no."],
-    ["stock", "Needed. How many you have, as a whole number."],
+    ["negotiable", `yes if you are open to offers, or no. Empty means ${template.default_negotiable ? "yes" : "no"}. A product with no price is never negotiable.`],
+    ["stock", `${stock === null ? "Needed. " : ""}How many you have, as a whole number.${stock === null ? "" : ` Empty means ${stock}.`}`],
     ["status", "active = buyers can see it. hidden = not offered to buyers. Empty means active."],
     ["description", "Optional. What makes it special, up to 1,000 characters."],
-    ["sizes", "Optional. Separate them with commas: 10, 12, 14. If Excel turns a size such as 10-12 into a date, type an apostrophe first: '10-12"],
-    ["colours", "Optional. Separate them with commas: Blue, Red."],
   ];
+  if (importColumns(template).includes("sizes")) {
+    rows.push(
+      ["sizes", "Optional. Separate them with commas: 10, 12, 14. If Excel turns a size such as 10-12 into a date, type an apostrophe first: '10-12"],
+      ["colours", "Optional. Separate them with commas: Blue, Red."],
+    );
+  }
   const labels = detailLabels(template);
   if (labels.length > 0) {
     rows.push([labels.join(", "), "Optional details. Fill in what you know and leave the rest empty. Only write what is true: buyers may rely on it."]);
@@ -173,7 +186,7 @@ export function instructionsSheet(template: IndustryTemplate): [string, string][
     rows.push([LISTING_TYPE_LABEL, `Write ${template.listing_types.map((type) => type.label).join(" or ")}.`]);
   }
   rows.push(
-    ["photo_1 to photo_10", "Optional. The photo's file name, such as gown.jpg. photo_1 is the main photo. Use JPG, PNG or WebP. Do not paste a link."],
+    ["photo_1 to photo_10", "Optional. The photo's file name, such as gown.jpg. photo_1 is the main photo. Use JPG, PNG or WebP, and give each photo a different name. Do not paste a link."],
     ["Your own columns", "Optional. Add a column with your own heading, such as Warranty, and it is saved as a detail. A heading can have up to 40 characters, and a product up to 20 details."],
   );
   return rows;

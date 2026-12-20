@@ -1,0 +1,5 @@
+name,category,price,stock,photo_1,photo_2,photo_3
+Gown,Gowns,15000,2,gown.jpg,GOWN-BACK.png,
+Shoes,Shoes,8000,1,shoes.webp,missing.jpg,
+iPhone photo,Gowns,9000,1,renamed.jpg,,
+Bad price,Gowns,call me,1,not-used.jpg,,

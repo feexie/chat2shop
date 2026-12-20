@@ -21,6 +21,7 @@ import {
   IMPORT_MAX_ROWS,
   REQUIRED_COLUMNS,
   columnLetter,
+  defaultStock,
   detailLabels,
   readHeading,
   type CoreColumn,
@@ -33,12 +34,10 @@ export type RowStatus = "ok" | "warning" | "error" | "skipped";
 /** `cell` is where to look in the file, such as "C7 (price)"; null when it is the whole row. */
 export type RowNote = { cell: string | null; message: string };
 
-/** What the next step (X-02b) saves: everything except the category's id and the photo files. */
+/** What saving needs, except the category's id and the photos. */
 export type ImportProduct = {
   product: Omit<ProductRow, "category_id">;
   details: Detail[];
-  /** File names, main photo first. */
-  photoNames: string[];
 };
 
 export type PreviewRow = {
@@ -52,6 +51,8 @@ export type PreviewRow = {
   price: string | null;
   /** What the vendor typed, when it was a short form such as 15k. */
   priceTyped: string | null;
+  /** The photo file names on the row, main photo first. */
+  photoNames: string[];
   /** Why it is an error, a warning or skipped. */
   notes: RowNote[];
   /** Null for an error or an example row. A row already in the catalogue keeps it. */
@@ -286,7 +287,9 @@ function checkRow(cells: Cell[], row: number, { template, columns, source, categ
     error("price", "Enter the price. If buyers should ask you for it, write on_request in price_mode.");
   }
 
-  const yesNo = (core.negotiable ?? "no").toLowerCase();
+  // Empty follows the industry, as in the product form; without a price it can only be no.
+  const usuallyNegotiable = (listingType ?? template).default_negotiable && mode !== "on_request";
+  const yesNo = (core.negotiable ?? (usuallyNegotiable ? "yes" : "no")).toLowerCase();
   const negotiable = ["yes", "y", "true"].includes(yesNo);
   if (!negotiable && !["no", "n", "false"].includes(yesNo)) error("negotiable", `Write yes or no, not "${short(yesNo)}".`);
   if (negotiable && mode === "on_request") warn("negotiable", "There is no price, so it is not marked negotiable.");
@@ -294,6 +297,13 @@ function checkRow(cells: Cell[], row: number, { template, columns, source, categ
   const status = (core.status ?? "active").toLowerCase();
   if (status !== "active" && status !== "hidden") {
     error("status", `Write active or hidden, not "${short(status)}". For something sold out, write 0 in stock.`);
+  }
+
+  let stock = core.stock ?? "";
+  const usualStock = defaultStock(template);
+  if (!stock && usualStock !== null && !failed.has("stock")) {
+    stock = String(usualStock);
+    warn("stock", `Empty, so stock set to ${stock}.`);
   }
 
   // The same rules as the product form. A problem explained above is not repeated.
@@ -308,7 +318,7 @@ function checkRow(cells: Cell[], row: number, { template, columns, source, categ
       negotiable,
       sizes: core.sizes ?? "",
       colours: core.colours ?? "",
-      stock: core.stock ?? "",
+      stock,
       status,
       details: details.map(({ label, value }) => ({ label, value })),
       photos: [],
@@ -328,6 +338,10 @@ function checkRow(cells: Cell[], row: number, { template, columns, source, categ
     }
   }
 
+  if (photoNames.length === 0 && notes.errors.length === 0) {
+    notes.warnings.push({ cell: null, message: "No photos: you can add them later." });
+  }
+
   let price: string | null = null;
   if (mode === "on_request" && !typedPrice) price = priceLabel(null, null);
   else if (kobo !== null && mode && !failed.has("price_period")) price = priceLabel(kobo, pricePeriod);
@@ -336,7 +350,7 @@ function checkRow(cells: Cell[], row: number, { template, columns, source, categ
   if (notes.errors.length === 0 && checked.ok) {
     const { category_id, ...product } = checked.value.product;
     void category_id; // the placeholder
-    value = { product, details: checked.value.details, photoNames };
+    value = { product, details: checked.value.details };
   }
   return {
     row,
@@ -346,6 +360,7 @@ function checkRow(cells: Cell[], row: number, { template, columns, source, categ
     isNewCategory: categoryName.ok && existing === undefined,
     price,
     priceTyped: price !== null && /[km]$/i.test(typedPrice) ? typedPrice : null,
+    photoNames,
     notes: [...notes.errors, ...notes.warnings],
     value,
   };
@@ -394,7 +409,7 @@ export function buildPreview(grid: Grid, industry: Industry, existing: ExistingC
     const first = firstRows.get(key);
     if (first !== undefined) {
       const message = `Same name and category as row ${first}. Delete one of them, or change the name.`;
-      return { ...checked, status: "error", value: null, notes: [{ cell: null, message }, ...checked.notes] };
+      return { ...checked, status: "error", value: null, notes: [{ cell: null, message }, ...(checked.status === "error" ? checked.notes : [])] };
     }
     firstRows.set(key, row);
     if (inCatalogue.has(key)) return skip(checked, "Already in your catalogue. It stays as it is.");

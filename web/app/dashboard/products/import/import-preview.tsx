@@ -1,7 +1,10 @@
 import { useState } from "react";
-import type { Preview, PreviewRow, RowStatus } from "@/lib/import/preview";
+import { isSavable, type MatchedPreview, type MatchedRow } from "@/lib/import/match-photos";
+import type { RowStatus } from "@/lib/import/preview";
+import type { ImportProgress } from "@/lib/import/save-import";
 
 const FIRST_ROWS = 50;
+const UNUSED_SHOWN = 20;
 
 // Each status has a word and a sign, never only a colour.
 const STATUS: Record<RowStatus, { count: string; label: string; sign: string; style: string }> = {
@@ -12,15 +15,34 @@ const STATUS: Record<RowStatus, { count: string; label: string; sign: string; st
 };
 const ORDER: RowStatus[] = ["ok", "warning", "error", "skipped"];
 
-export function ImportPreview({ preview }: { preview: Preview }) {
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+export function ImportPreview({
+  preview,
+  hasZip,
+  loading,
+  progress,
+  onSave,
+}: {
+  preview: MatchedPreview;
+  hasZip: boolean;
+  /** The ZIP is still being read, so photos may still be matched. */
+  loading: boolean;
+  /** Set while saving. */
+  progress: ImportProgress | null;
+  onSave: () => void;
+}) {
   const [all, setAll] = useState(false);
-  const { rows, counts, newCategories, ownDetails } = preview;
+  const { rows, counts, newCategories, ownDetails, unused } = preview;
+  const ready = rows.filter(isSavable);
+  const products = ready.length;
+  const photos = ready.reduce((sum, row) => sum + row.found.length, 0);
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
 
   return (
     <section aria-labelledby="import-preview" className="flex flex-col gap-4">
       <h2 id="import-preview" className="text-lg font-bold">
-        3. Check your products
+        4. Check your products
       </h2>
 
       <dl className="grid grid-cols-4 gap-2">
@@ -48,9 +70,16 @@ export function ImportPreview({ preview }: { preview: Preview }) {
         </p>
       )}
 
+      {unused.length > 0 && (
+        <p className="text-sm break-words text-gray-700">
+          <strong>In the ZIP, but not named in your file:</strong> {unused.slice(0, UNUSED_SHOWN).join(", ")}
+          {unused.length > UNUSED_SHOWN && ` and ${unused.length - UNUSED_SHOWN} more`}. They are not used.
+        </p>
+      )}
+
       <ul className="flex flex-col gap-3">
         {shown.map((row) => (
-          <RowCard key={row.row} row={row} />
+          <RowCard key={row.row} row={row} hasZip={hasZip} />
         ))}
       </ul>
       {rows.length > FIRST_ROWS && (
@@ -64,36 +93,58 @@ export function ImportPreview({ preview }: { preview: Preview }) {
       )}
 
       <div className="flex flex-col gap-2">
+        {products > 0 ? (
+          <p id="import-confirm" className="text-sm text-gray-700">
+            <strong>
+              {plural(products, "product", "products")}, {plural(newCategories.length, "new category", "new categories")},{" "}
+              {plural(photos, "photo", "photos")}.
+            </strong>{" "}
+            Rows with errors and skipped rows are not saved.
+          </p>
+        ) : (
+          <p id="import-confirm" className="text-sm text-gray-700">
+            There is nothing to save in this file.
+          </p>
+        )}
         <button
           type="button"
-          disabled
-          aria-describedby="import-soon"
-          className="w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white opacity-50"
+          onClick={onSave}
+          disabled={products === 0 || loading || progress !== null}
+          aria-describedby="import-confirm"
+          className="w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
         >
-          Continue
+          {progress ? "Saving…" : loading ? "Reading your photos…" : `Save ${plural(products, "product", "products")}`}
         </button>
-        <p id="import-soon" className="text-sm text-gray-700">
-          Saving is coming in the next update. Nothing has been saved, and this preview goes away when you leave or
-          reload the page.
-        </p>
+        {progress && (
+          <>
+            <progress value={progress.saved} max={progress.total} aria-label="Products saved" className="w-full accent-accent" />
+            <p role="status" className="text-sm font-semibold">
+              Saved {progress.saved} of {progress.total}
+            </p>
+            <p className="text-sm text-gray-600">
+              {progress.photosTotal > 0 && `Photos: ${progress.photosDone} of ${progress.photosTotal}. `}
+              Keep this page open until it finishes.
+            </p>
+          </>
+        )}
       </div>
     </section>
   );
 }
 
-/** "Sizes 10, 12 · Colours Blue · Year 2015 · 2 photos" */
-function extras({ product, details, photoNames }: NonNullable<PreviewRow["value"]>): string {
+/** "Sizes 10, 12 · Colours Blue · Year: 2015" */
+function extras({ product, details }: NonNullable<MatchedRow["value"]>): string {
   return [
     product.sizes.length > 0 && `Sizes ${product.sizes.join(", ")}`,
     product.colours.length > 0 && `Colours ${product.colours.join(", ")}`,
     ...details.map(({ label, value }) => `${label}: ${value}`),
-    photoNames.length === 0 ? "No photos" : photoNames.length === 1 ? "1 photo" : `${photoNames.length} photos`,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
-function RowCard({ row }: { row: PreviewRow }) {
+function RowCard({ row, hasZip }: { row: MatchedRow; hasZip: boolean }) {
+  const named = row.photoNames.length;
   const { label, sign, style } = STATUS[row.status];
   return (
     <li className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-4">
@@ -123,7 +174,12 @@ function RowCard({ row }: { row: PreviewRow }) {
           <p className="text-sm text-gray-600">
             {row.value.product.stock} in stock{row.value.product.status === "hidden" && " · Hidden"}
           </p>
-          <p className="line-clamp-3 text-sm break-words text-gray-600">{extras(row.value)}</p>
+          <p className="line-clamp-3 text-sm break-words text-gray-600 empty:hidden">{extras(row.value)}</p>
+          {named > 0 && isSavable(row) && (
+            <p className="text-sm text-gray-600">
+              {hasZip ? `${row.found.length} of ${plural(named, "photo", "photos")} found` : `${plural(named, "photo", "photos")} named`}
+            </p>
+          )}
         </>
       )}
       {row.notes.length > 0 && (

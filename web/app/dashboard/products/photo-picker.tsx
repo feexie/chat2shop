@@ -21,7 +21,7 @@ const button =
 const pickButton = `${button} flex-1 cursor-pointer has-disabled:cursor-default has-disabled:opacity-40`;
 
 /** Check and shrink one file. Returns the photo, or a message to show. */
-async function preparePhoto(file: File, vendorId: string): Promise<FormPhoto | string> {
+export async function preparePhoto(file: File, vendorId: string): Promise<FormPhoto | string> {
   if (!PHOTO_TYPES.includes(file.type)) return `${file.name} is not a JPG, PNG or WebP photo.`;
   if (file.size > PHOTO_INPUT_MAX_BYTES) return `${file.name} is too large (over 25 MB).`;
   try {
